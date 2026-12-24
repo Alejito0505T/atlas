@@ -3,7 +3,7 @@
 const politica = window.trustedTypes ? trustedTypes.createPolicy('atlas', { createHTML: s => s, createScriptURL: s => { if (!s.startsWith('blob:' + location.origin + '/') && s !== SITIO + 'sw.js') throw TypeError('Direccion no permitida'); return s; } }) : { createHTML: s => s, createScriptURL: s => s };
 const SITIO = new URL('./', location.href).href.split(/[?#]/)[0];
 // un hilo nace de un blob para que herede las reglas de seguridad de esta pagina; el sitio gratis no deja ponerselas de otra forma
-const hilo = archivo => { const u = URL.createObjectURL(new Blob([`import ${JSON.stringify(SITIO + archivo)};`], { type: 'text/javascript' })), w = new Worker(politica.createScriptURL(u), { type: 'module' }); w.suelta = () => URL.revokeObjectURL(u); return w; };
+const hilo = archivo => { const u = URL.createObjectURL(new Blob([`import ${JSON.stringify(SITIO + archivo + '?h=' + (document.documentElement.dataset.h || ''))};`], { type: 'text/javascript' })), w = new Worker(politica.createScriptURL(u), { type: 'module' }); w.suelta = () => URL.revokeObjectURL(u); return w; };
 
 // ---------- lo guardado ----------
 const guardado = {
@@ -116,7 +116,7 @@ async function conversar({ id, texto, red }, recibir, senal) {
     if (art || r.leccion) [mat, sueltos] = await Cerebro.pedir('material', r.completa, art?.titulo || '', art?.parrafos || [], r.leccion || ''); corta();
     if (art) imagen = art.imagen; if (art) fuentes = [{ titulo: 'Wikipedia · ' + art.titulo, url: art.url }];
     // en una crisis responde un texto escrito y revisado, nunca un modelo pequeño; y los datos sueltos no se los inventa
-    if (IA.lista && !art && !r.respaldo && (r.clase !== 'saber' || r.privado)) {
+    if (IA.lista && !art && !r.respaldo && (NECESITA[r.clase] || r.clase === 'facil' || r.clase === 'saber') && (r.clase !== 'saber' || r.privado)) {
       usoIA = true; if (!IA.activa) { recibir({ paso: 'Encendiendo la IA' }); await IA.activar(MODELOS[0].clave); corta(); } if (r.clase === 'facil') { mat = antes.texto; r.pedido = `Vuelve a explicar esto con palabras muy sencillas y un ejemplo cotidiano. No agregues cifras, fechas ni nombres que no estén aquí:\n\n${antes.texto.slice(0, 3000)}`; }
       const M = [{ role: 'system', content: r.sistema }, ...(r.clase === 'facil' ? [] : c.mensajes.slice(-6)).map(m => ({ role: m.de === 'tu' ? 'user' : 'assistant', content: m.texto.slice(0, 900) })), { role: 'user', content: r.pedido || await Cerebro.pedir('pedido', r.completa, mat, r.largo || 'normal') }]; dicho = '';
       recibir({ paso: r.clase === 'codigo' ? 'Escribiendo el código' : 'Escribiendo' }); await IA.escribir(M, t => { dicho += t; recibir({ texto: t }); }, senal, { tope: { codigo: 1400, charla: 420, escribir: 900 }[r.clase] || 600, calor: r.clase === 'charla' ? .6 : .3 }); corta(); if (!dicho.trim()) throw Error('La IA no devolvió texto. Prueba de nuevo.');
