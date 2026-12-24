@@ -159,3 +159,5 @@ html.quieto *,html.quieto *::before,html.quieto *::after{animation-duration:.01m
 .pasa{justify-content:space-between;margin-top:26px}.pasa button{max-width:46%}.mide{margin:6px 0 20px}.mide .tira i{transition:width .35s var(--curva),background .2s}.item .fila code{font-size:16px;overflow-wrap:anywhere}.pag input[type=password],.pag .mide+.item{width:100%}.pag input[type=password]{padding:11px 14px;margin-bottom:8px}
 .pest input{margin:0!important}
 .pag.sub>h2,.pag.sub>p{display:none}.pag>div>div>.lectura{margin-top:16px}
+
+.copia pre,.copia pre code{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}

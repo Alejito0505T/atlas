@@ -59,8 +59,8 @@ function prosa(t) {
   }
   cerrar(); return poner(h.replace(/\\\|/g, '|'));
 }
-const EXT = { python: 'py', py: 'py', javascript: 'js', js: 'js', html: 'html', css: 'css', sql: 'sql', java: 'java', php: 'php', json: 'json', bash: 'sh', powershell: 'ps1', csharp: 'cs', typescript: 'ts', markdown: 'md' };
-const LENGUAS = { py: 'Python', python: 'Python', js: 'JavaScript', javascript: 'JavaScript', html: 'HTML', css: 'CSS', sql: 'SQL', java: 'Java', php: 'PHP', json: 'JSON', csharp: 'C#', bash: 'Terminal', powershell: 'PowerShell', typescript: 'TypeScript', markdown: 'Markdown' };
+const EXT = { texto: 'txt', python: 'py', py: 'py', javascript: 'js', js: 'js', html: 'html', css: 'css', sql: 'sql', java: 'java', php: 'php', json: 'json', bash: 'sh', powershell: 'ps1', csharp: 'cs', typescript: 'ts', markdown: 'md' };
+const LENGUAS = { texto: 'Para copiar', py: 'Python', python: 'Python', js: 'JavaScript', javascript: 'JavaScript', html: 'HTML', css: 'CSS', sql: 'SQL', java: 'Java', php: 'PHP', json: 'JSON', csharp: 'C#', bash: 'Terminal', powershell: 'PowerShell', typescript: 'TypeScript', markdown: 'Markdown' };
 const PALABRAS = /^(?:def|class|return|if|elif|else|for|while|in|not|and|or|import|from|as|try|except|finally|with|lambda|yield|pass|break|continue|raise|global|None|True|False|function|const|let|var|new|this|typeof|instanceof|async|await|of|export|default|switch|case|do|throw|catch|null|undefined|true|false|public|private|protected|static|void|int|double|float|boolean|char|String|final|extends|implements|interface|package|using|namespace|select|where|group|by|order|having|insert|into|values|update|set|delete|create|table|join|left|right|inner|outer|on|limit|distinct|count|sum|avg|min|max|is|like|between|primary|key|foreign|references|drop|alter|add|desc|asc|union|echo|foreach)$/;
 const SOLO_SQL = /^(?:select|where|group|by|order|having|insert|into|values|update|set|delete|create|table|join|left|right|inner|outer|on|limit|distinct|count|sum|avg|min|max|between|primary|key|references|drop|alter|add|desc|asc|union)$/;
 // colores para el codigo. Solo separa trozos y los escapa: nunca ejecuta ni interpreta nada
@@ -84,7 +84,7 @@ function probarJs(cod, sal) {
 }
 function bloqueCodigo(cod, len, vivo) {
   if (len === 'grafica') { if (vivo) return nodo('p', 'espera', 'Dibujando la gráfica…'); try { return dibujarGrafica(JSON.parse(cod)); } catch (e) { /* se muestra como texto */ } }
-  const b = nodo('div', 'bloque'), c = nodo('header'), pre = nodo('pre'), web = /^(html|svg)$/i.test(len) || /^\s*<!doctype html/i.test(cod), n = nodo('code');
+  const copia = len === 'texto', b = nodo('div', copia ? 'bloque copia' : 'bloque'), c = nodo('header'), pre = nodo('pre'), web = /^(html|svg)$/i.test(len) || /^\s*<!doctype html/i.test(cod), n = nodo('code');
   c.append(nodo('span', '', LENGUAS[len.toLowerCase()] || len || 'Texto'));
   const sal = t => { let s = b.querySelector('.salida'); if (!s) { s = nodo('div', 'salida'); b.append(s); } s.textContent = t; };
   if (!vivo) {
@@ -93,7 +93,7 @@ function bloqueCodigo(cod, len, vivo) {
     if (web) c.append(boton('Ver', e => { const q = e.currentTarget, v = b.querySelector('iframe'); if (v) { v.remove(); pre.hidden = false; q.lastChild.textContent = 'Ver'; } else { b.append(caja({ codigo: cod, html: 1 }, 'previa')); pre.hidden = true; q.lastChild.textContent = 'Código'; } }, '', 'ojo'));
     c.append(boton('Copiar', e => copiar(cod, e.currentTarget), '', 'copiar'), boton('Guardar', () => descargar('atlas.' + (EXT[len.toLowerCase()] || 'txt'), cod), '', 'bajar'));
   }
-  if (vivo) n.textContent = cod; else poner(n, resaltar(cod, len));
+  if (vivo || copia) n.textContent = cod; else poner(n, resaltar(cod, len));
   pre.append(n); b.append(c, pre); return b;
 }
 function descargar(nombre, texto, tipo = 'text/plain') { const a = nodo('a'); a.href = URL.createObjectURL(new Blob([texto], { type: tipo + ';charset=utf-8' })); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }
@@ -226,7 +226,7 @@ const IDEAS = [
   ['¿Qué pasaría si la Luna desapareciera?', '¿Qué pasaría si dejáramos de dormir?', '¿Por qué el cielo es azul?', '¿Cómo se forman los huracanes?', '¿Qué es un agujero negro?', '¿Por qué bostezamos?'],
   ['Ponme ejercicios de álgebra', 'Grafica x^3 - 3x', 'Resuelve x^2 - 5x + 6 = 0', 'Deriva x^2 * sen(x)', 'Balancea C3H8 + O2 -> CO2 + H2O', 'Se deja caer una piedra desde 45 m, ¿cuánto tarda?', 'Tabla de verdad de p y q -> r'],
   ['Crea una contraseña segura', '¿Cómo protejo mi WhatsApp?', '¿Qué es el phishing?', '¿Cómo empezar en ciberseguridad?'],
-  ['Hazme una entrevista técnica', 'Entrevista en inglés', 'Quiz de cultura general', 'Quiz de ciencias', '¿Cuándo uso in, on y at?', 'Ponme un acertijo de lógica'],
+  ['Hazme una entrevista técnica', 'Entrevista en inglés', 'Quiz de cultura general', 'Quiz de ciencias', '¿Cuándo uso in, on y at?', 'Ponme un acertijo de lógica', 'Escríbeme una carta de renuncia'],
   ['¿Quién fue Gabriel García Márquez?', '¿Cuál es la capital de Mongolia?', '¿Cuándo cayó el Imperio romano?', '¿Qué es la Vía Láctea?']];
 const alAzar = l => l[Math.floor(Math.random() * l.length)];
 function inicio() {
