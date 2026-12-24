@@ -1,6 +1,6 @@
 // El cerebro de Atlas: Python dentro del navegador, en un hilo aparte. No tiene acceso a la pagina ni a tus archivos.
 import { loadPyodide } from './py/pyodide.mjs';
-const AQUI = new URL('./py/', import.meta.url).href, traer = f => fetch(AQUI + f).then(r => { if (!r.ok) throw Error(`No se pudo cargar ${f} (${r.status})`); return r.arrayBuffer(); });
+const AQUI = new URL('./py/', import.meta.url).href, traer = f => fetch(AQUI + f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error(`No se pudo cargar ${f} (${r.status})`); return r.arrayBuffer(); });
 const GUARDA = ['tarjetas.json', 'progreso.json'], copia = {};
 let py, llamar, sympy;
 
