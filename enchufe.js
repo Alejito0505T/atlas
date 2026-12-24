@@ -50,8 +50,10 @@ const Cerebro = {
 const FOTO = /^https:\/\/(?:thumb|upload)\.wikimedia\.org\/[^\s"'<>]+\.(?:jpe?g|png|gif|webp)$/i;
 const Sitios = {                                      // datos en vivo: solo sale lo que se pregunta (una ciudad, una moneda, una palabra)
   permitidos: /^https:\/\/www\.wikidata\.org\/w\/api\.php\?origin=\*&format=json&action=wbget(?:claims|entities)&|^https:\/\/(?:api\.open-meteo\.com|geocoding-api\.open-meteo\.com|open\.er-api\.com|www\.datos\.gov\.co)\//,
-  async hecho(clave, art, senal) { const P = {}; for (let i = 0; i < 6; i++) { const r = await Cerebro.pedir('hecho', clave, art.q, art.titulo, P); if (!r.pide) return r; P[r.pide] = await this.traer(r.pide, senal); } return {}; },
-  async traer(u, senal) { if (!this.permitidos.test(u)) throw Error('Sitio no permitido'); const r = await fetch(u, { signal: senal, credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw Error('Ese sitio no respondió'); return r.text(); },
+  async hecho(clave, art, senal, avisa) { const P = {}; for (let i = 0; i < 6; i++) { const r = await Cerebro.pedir('hecho', clave, art.q, art.titulo, P); if (!r.pide) return r; P[r.pide] = await this.traer(r.pide, senal, avisa); } return {}; },
+  async traer(u, senal, avisa, otra) { if (!this.permitidos.test(u)) throw Error('Sitio no permitido'); const wiki = u.startsWith('https://www.wikidata.org/'), r = await fetch(u, { signal: senal, credentials: 'omit', referrerPolicy: 'no-referrer', ...(wiki && { headers: { 'Api-User-Agent': `Atlas-Web/1.0 (${SITIO})` } }) });
+    if (wiki && r.status === 429 && !otra) { const s = Math.min(20, +r.headers.get('retry-after') || 8); avisa?.(`Wikidata pide esperar ${s} segundos`); await new Promise(ok => setTimeout(ok, s * 1000 + 300)); if (senal?.aborted) throw new DOMException('', 'AbortError'); return this.traer(u, senal, avisa, 1); }
+    if (!r.ok) throw Error('Ese sitio no respondió'); return r.text(); },
   async mundo(texto, senal) { const P = {}; for (let i = 0; i < 5; i++) { const r = await Cerebro.pedir('mundo', texto, P); if (!r.pide) return r; P[r.pide] = await this.traer(r.pide, senal); } throw Error('No pude completar la consulta'); },
   async palabra(r, senal) {
     const W = async d => (await (await fetch('https://es.wiktionary.org/w/api.php?' + new URLSearchParams({ origin: '*', action: 'query', format: 'json', formatversion: '2', redirects: '1', maxage: '86400', smaxage: '86400', ...d }), { signal: senal, credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Api-User-Agent': `Atlas-Web/1.0 (${SITIO})` } })).json()).query || {};
@@ -115,7 +117,7 @@ async function conversar({ id, texto, red }, recibir, senal) {
     if (dicho == null) {
     if (red && r.consulta && !r.sin_red) { recibir({ paso: `Buscando «${r.consulta}» en Wikipedia` }); try { art = await Wiki.hallar(r.consulta, r.completa, senal, t => recibir({ paso: t }), r.titulo_fijo); } catch (e) { corta(); recibir({ paso: 'No pude llegar a Wikipedia' }); } corta(); if (art) recibir({ paso: 'Leyendo: ' + art.titulo }); }
     if (art?.q && r.dato) try {                      // el dato exacto, de Wikidata; el articulo queda para dar contexto
-      recibir({ paso: 'Mirando el dato en Wikidata' }); const h = await Sitios.hecho(r.dato, art, senal); corta();
+      recibir({ paso: 'Mirando el dato en Wikidata' }); const h = await Sitios.hecho(r.dato, art, senal, t => recibir({ paso: t })); corta();
       if (h.texto) { const de = art; if (h.sigue && h.sigue !== art.titulo) try { art = await Wiki.leer(h.sigue, senal, t => recibir({ paso: t })) || art; } catch (e) { corta(); }
         const x = await Cerebro.pedir('contar', art.titulo, art.titulo, art.parrafos.slice(0, 2), true); dicho = `${h.texto}\n\n${x.texto.replace(/^\*\*.*?\*\*\s+/, '')}\n\n*El dato es de Wikidata (CC0) y el texto, de Wikipedia (CC BY-SA 4.0).*`;
         imagen = art.imagen; fuentes = [{ titulo: 'Wikidata · ' + de.titulo, url: 'https://www.wikidata.org/wiki/' + de.q }, { titulo: 'Wikipedia · ' + art.titulo, url: art.url }]; }
