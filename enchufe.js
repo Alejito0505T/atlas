@@ -49,7 +49,8 @@ const Cerebro = {
 // ---------- Wikipedia ----------
 const FOTO = /^https:\/\/(?:thumb|upload)\.wikimedia\.org\/[^\s"'<>]+\.(?:jpe?g|png|gif|webp)$/i;
 const Sitios = {                                      // datos en vivo: solo sale lo que se pregunta (una ciudad, una moneda, una palabra)
-  permitidos: /^https:\/\/(?:api\.open-meteo\.com|geocoding-api\.open-meteo\.com|open\.er-api\.com|www\.datos\.gov\.co)\//,
+  permitidos: /^https:\/\/www\.wikidata\.org\/w\/api\.php\?origin=\*&format=json&action=wbget(?:claims|entities)&|^https:\/\/(?:api\.open-meteo\.com|geocoding-api\.open-meteo\.com|open\.er-api\.com|www\.datos\.gov\.co)\//,
+  async hecho(clave, art, senal) { const P = {}; for (let i = 0; i < 6; i++) { const r = await Cerebro.pedir('hecho', clave, art.q, art.titulo, P); if (!r.pide) return r; P[r.pide] = await this.traer(r.pide, senal); } return {}; },
   async traer(u, senal) { if (!this.permitidos.test(u)) throw Error('Sitio no permitido'); const r = await fetch(u, { signal: senal, credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw Error('Ese sitio no respondió'); return r.text(); },
   async mundo(texto, senal) { const P = {}; for (let i = 0; i < 5; i++) { const r = await Cerebro.pedir('mundo', texto, P); if (!r.pide) return r; P[r.pide] = await this.traer(r.pide, senal); } throw Error('No pude completar la consulta'); },
   async palabra(r, senal) {
@@ -73,8 +74,8 @@ const Wiki = {
     return this.leer(k[1].title, senal, avisa, k[1].extract);
   },
   async leer(titulo, senal, avisa, siNo = '') {
-    const [a] = await this.traer({ titles: titulo, redirects: '1', piprop: 'thumbnail|name', pilicense: 'free', pithumbsize: '480', prop: 'extracts|pageimages', explaintext: '1', exsectionformat: 'plain' }, senal, avisa), t = (a?.extract || siNo).slice(0, 120000), n = a?.title || titulo, f = a?.thumbnail?.source?.split('?')[0]; if (!t) return null;
-    return { titulo: n, url: 'https://es.wikipedia.org/wiki/' + encodeURIComponent(n.replace(/ /g, '_')), imagen: FOTO.test(f || '') ? { src: f, alto: a.thumbnail.height, ancho: a.thumbnail.width, titulo: n, url: 'https://es.wikipedia.org/wiki/Archivo:' + encodeURIComponent(a.pageimage) } : null, parrafos: t.split('\n').map(x => x.trim()).filter(x => x.length > 60) };
+    const [a] = await this.traer({ titles: titulo, redirects: '1', piprop: 'thumbnail|name', pilicense: 'free', pithumbsize: '480', prop: 'extracts|pageimages|pageprops', ppprop: 'wikibase_item', explaintext: '1', exsectionformat: 'plain' }, senal, avisa), t = (a?.extract || siNo).slice(0, 120000), n = a?.title || titulo, f = a?.thumbnail?.source?.split('?')[0]; if (!t) return null;
+    return { titulo: n, q: a?.pageprops?.wikibase_item || '', url: 'https://es.wikipedia.org/wiki/' + encodeURIComponent(n.replace(/ /g, '_')), imagen: FOTO.test(f || '') ? { src: f, alto: a.thumbnail.height, ancho: a.thumbnail.width, titulo: n, url: 'https://es.wikipedia.org/wiki/Archivo:' + encodeURIComponent(a.pageimage) } : null, parrafos: t.split('\n').map(x => x.trim()).filter(x => x.length > 60) };
   },
 };
 
@@ -113,6 +114,13 @@ async function conversar({ id, texto, red }, recibir, senal) {
     }
     if (dicho == null) {
     if (red && r.consulta && !r.sin_red) { recibir({ paso: `Buscando «${r.consulta}» en Wikipedia` }); try { art = await Wiki.hallar(r.consulta, r.completa, senal, t => recibir({ paso: t }), r.titulo_fijo); } catch (e) { corta(); recibir({ paso: 'No pude llegar a Wikipedia' }); } corta(); if (art) recibir({ paso: 'Leyendo: ' + art.titulo }); }
+    if (art?.q && r.dato) try {                      // el dato exacto, de Wikidata; el articulo queda para dar contexto
+      recibir({ paso: 'Mirando el dato en Wikidata' }); const h = await Sitios.hecho(r.dato, art, senal); corta();
+      if (h.texto) { const de = art; if (h.sigue && h.sigue !== art.titulo) try { art = await Wiki.leer(h.sigue, senal, t => recibir({ paso: t })) || art; } catch (e) { corta(); }
+        const x = await Cerebro.pedir('contar', art.titulo, art.titulo, art.parrafos.slice(0, 2), true); dicho = `${h.texto}\n\n${x.texto.replace(/^\*\*.*?\*\*\s+/, '')}\n\n*El dato es de Wikidata (CC0) y el texto, de Wikipedia (CC BY-SA 4.0).*`;
+        imagen = art.imagen; fuentes = [{ titulo: 'Wikidata · ' + de.titulo, url: 'https://www.wikidata.org/wiki/' + de.q }, { titulo: 'Wikipedia · ' + art.titulo, url: art.url }]; }
+    } catch (e) { corta(); }
+    if (dicho == null) {
     if (art || r.leccion) [mat, sueltos] = await Cerebro.pedir('material', r.completa, art?.titulo || '', art?.parrafos || [], r.leccion || ''); corta();
     if (art) imagen = art.imagen; if (art) fuentes = [{ titulo: 'Wikipedia · ' + art.titulo, url: art.url }];
     // en una crisis responde un texto escrito y revisado, nunca un modelo pequeño; y los datos sueltos no se los inventa
@@ -132,6 +140,7 @@ async function conversar({ id, texto, red }, recibir, senal) {
     else {
       const que = NECESITA[r.clase]; dicho = que ? `${que} ${IA.hay ? 'necesita la IA, que es opcional: se descarga una vez y corre en tu tarjeta de video, sin enviar nada.' : 'necesita la IA, y no puede correr aquí. ' + IA.porque}\n\nSin ella puedo explicar temas, resolver matemáticas paso a paso, buscar en Wikipedia y ponerte a practicar.` : r.privado ? 'No encontré una lección sobre eso. Como parece algo personal, **no lo busqué en Wikipedia**: así no sale de tu equipo.' : red ? 'No encontré nada claro sobre eso. Prueba con el nombre del tema, por ejemplo «fotosíntesis».' : 'No tengo una lección sobre eso, e Internet está apagada en Atlas. Enciéndela abajo si quieres que lo busque en Wikipedia.';
       if (que && IA.hay) opciones = [['', 'Activar la IA']]; else if (!opciones?.length) opciones = [['', '¿Qué puedes hacer?'], ['', 'quiz de cultura general'], ['', 'ponme ejercicios de álgebra']]; else if (!que) dicho += '\n\n¿Te refieres a una de estas?';
+    }
     }
     if (art) opciones = IA.lista ? [['', 'Explícamelo más fácil']] : null;
     }
