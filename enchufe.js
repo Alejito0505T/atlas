@@ -107,7 +107,7 @@ async function conversar({ id, texto, red }, recibir, senal) {
   let dicho = r.texto, fuentes = [], opciones = r.opciones || null, guarda = { ...r }, usoIA = false, imagen = null; const antes = c.mensajes.at(-1);
   if (IA.lista && !c.delicado && antes?.de === 'atlas' && FACIL.test(texto.trim())) { r.texto = dicho = undefined; Object.assign(r, { clase: 'facil', completa: texto, sin_red: 1, sistema: r.sistema || 'Eres Atlas. Explicas en español sencillo, de «tú».', tema: antes.tema }); guarda = {}; }
   if (dicho == null) {
-    let art = null, mat = '', sueltos = [];
+    let art = null, mat = '', sueltos = [], nota = '';
     if (r.clase === 'mundo' || r.clase === 'palabra') {
       if (!red) dicho = `Para eso necesito Internet, y la tienes apagada en Atlas. Enciéndela abajo, en **Internet**, y vuelve a preguntar.`;
       else { recibir({ paso: r.clase === 'mundo' ? 'Consultando datos en vivo' : `Buscando «${r.palabra}» en el Wikcionario` });
@@ -117,7 +117,7 @@ async function conversar({ id, texto, red }, recibir, senal) {
     if (dicho == null) {
     if (red && r.consulta && !r.sin_red) { recibir({ paso: `Buscando «${r.consulta}» en Wikipedia` }); try { art = await Wiki.hallar(r.consulta, r.completa, senal, t => recibir({ paso: t }), r.titulo_fijo); } catch (e) { corta(); recibir({ paso: 'No pude llegar a Wikipedia' }); } corta(); if (art) recibir({ paso: 'Leyendo: ' + art.titulo }); }
     if (art?.q && r.dato) try {                      // el dato exacto, de Wikidata; el articulo queda para dar contexto
-      recibir({ paso: 'Mirando el dato en Wikidata' }); const h = await Sitios.hecho(r.dato, art, senal, t => recibir({ paso: t })); corta();
+      recibir({ paso: 'Mirando el dato en Wikidata' }); const h = await Sitios.hecho(r.dato, art, senal, t => recibir({ paso: t })); corta(); nota = h.nota ? h.nota + '\n\n' : '';
       if (h.texto) { const de = art; if (h.sigue && h.sigue !== art.titulo) try { art = await Wiki.leer(h.sigue, senal, t => recibir({ paso: t })) || art; } catch (e) { corta(); }
         const x = await Cerebro.pedir('contar', art.titulo, art.titulo, art.parrafos.slice(0, 2), true); dicho = `${h.texto}\n\n${x.texto.replace(/^\*\*.*?\*\*\s+/, '')}\n\n*El dato es de Wikidata (CC0) y el texto, de Wikipedia (CC BY-SA 4.0).*`;
         imagen = art.imagen; fuentes = [{ titulo: 'Wikidata · ' + de.titulo, url: 'https://www.wikidata.org/wiki/' + de.q }, { titulo: 'Wikipedia · ' + art.titulo, url: art.url }]; }
@@ -136,7 +136,7 @@ async function conversar({ id, texto, red }, recibir, senal) {
     else if (art) {
       let x = await Cerebro.pedir('contar', r.completa, art.titulo, art.parrafos.slice(0, 160), r.largo === 'corto');
       if (!x.hallo && r.consulta2) { try { recibir({ paso: `Buscando «${r.consulta2}»` }); const b = await Wiki.hallar(r.consulta2, r.completa, senal, t => recibir({ paso: t })); if (b && b.titulo !== art.titulo) { const y = await Cerebro.pedir('contar', r.completa, b.titulo, b.parrafos.slice(0, 160), r.largo === 'corto'); if (y.hallo) { x = y; art = b; imagen = b.imagen; fuentes = [{ titulo: 'Wikipedia · ' + b.titulo, url: b.url }]; } } } catch (e) { corta(); } }
-      dicho = x.texto + '\n\n*Texto de Wikipedia, licencia CC BY-SA 4.0.*';
+      dicho = nota + x.texto + '\n\n*Texto de Wikipedia, licencia CC BY-SA 4.0.*';
     }
     else if (r.leccion) dicho = `**${r.titulo[0].toUpperCase() + r.titulo.slice(1)}**\n\n${r.leccion}`;
     else {
