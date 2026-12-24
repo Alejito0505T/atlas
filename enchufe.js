@@ -42,8 +42,8 @@ const Cerebro = {
       const a = {}; for (const k of ['tarjetas.json', 'progreso.json']) { const t = guardado.leer('archivo.' + k); if (typeof t === 'string') a[k] = t; } w.postMessage({ abrir: 1, archivos: a });
     }); this.listo.catch(() => {});
   },
-  async pedir(que, ...datos) { await this.listo; const n = ++this.n; return new Promise((ok, mal) => { this.pide.set(n, { ok, mal }); this.w.postMessage({ n, que, datos }); }); },
-  cortar() { this.w.terminate(); for (const p of this.pide.values()) { clearTimeout(p.t); p.mal(Error('Esa cuenta es demasiado larga y la detuve. Prueba con algo más corto.')); } this.pide.clear(); this.encender(); },
+  async pedir(que, ...datos) { await this.listo; const n = ++this.n; return new Promise((ok, mal) => { this.pide.set(n, { ok, mal, que }); this.w.postMessage({ n, que, datos }); }); },
+  cortar() { this.w.terminate(); for (const p of this.pide.values()) { clearTimeout(p.t); p.mal(Error(p.que === 'archivo' ? 'Ese archivo tardó demasiado y lo detuve. Prueba con uno más corto.' : 'Esa cuenta es demasiado larga y la detuve. Prueba con algo más corto.')); } this.pide.clear(); this.encender(); },
 };
 
 // ---------- Wikipedia ----------
@@ -100,11 +100,15 @@ async function pedir(a, d = {}) { try { return await ACCIONES[a](d); } catch (e)
 const NECESITA = { codigo: 'Escribir código a tu medida', escribir: 'Escribir textos a tu medida', charla: 'Conversar de temas abiertos', leccion: 'Adaptar la explicación a lo que pides' };
 // responde un mensaje. Va avisando con recibir({paso | texto | quita, pon | opciones | fuentes})
 const FACIL = /^(?:expl[ií]ca(?:me)?lo|dilo|d[ií]melo) (?:de forma |de manera )?(?:m[aá]s )?(?:f[aá]cil|sencill[oa]|simple)\W*$/i;
-async function conversar({ id, texto, red }, recibir, senal) {
+const PIDE_QR = /^\W*(?:cr[eé]a\w*|haz\w*|gen[eé]ra\w*|quiero|necesito|dame)?\s*(?:me\s+)?(?:un\s+|el\s+)?(?:c[oó]digo\s+)?qr\s+(?:de|para|con|que diga|que abra|a|:)\s*(?:el enlace |la p[aá]gina |el texto )?[«"“]?(.{2,900}?)[»"”]?\s*$/i;
+async function conversar({ id, texto, red, adjunto }, recibir, senal) {
   const c = id ? Chats.abrir(id) : { id: nuevoId(), titulo: '', mensajes: [] }, corta = () => { if (senal.aborted) throw new DOMException('', 'AbortError'); };
   recibir({ id: c.id, lugar: c.mensajes.length }); if (Cerebro.estado !== 'Listo') recibir({ paso: 'Despertando. La primera vez descarga unos 11 MB' });
-  const r = await Cerebro.pedir('pensar', texto, { mensajes: c.mensajes.slice(-8).map(({ imagen, ...m }) => m), delicado: c.delicado || 0 }); corta(); if (r.tapa) recibir({ tapa: r.tapa }); if (r.paso) recibir({ paso: r.paso });
-  let dicho = r.texto, fuentes = [], opciones = r.opciones || null, guarda = { ...r }, usoIA = false, imagen = null; const antes = c.mensajes.at(-1);
+  let r = null; const pq = !adjunto && !c.delicado && PIDE_QR.exec(texto);
+  if (pq) { r = { texto: `Este código QR ${/^(?:https?:\/\/|www\.)/i.test(pq[1]) ? 'abre' : 'dice'} \`${pq[1].replace(/`/g, '')}\`.\n\nNo caduca y no pasa por ningún sitio: lo dibujé aquí mismo. Pruébalo con otro celular antes de imprimirlo.` }; try { r.imagen = await crearQR(pq[1]); } catch (e) { r = { texto: 'No pude crear ese código. Prueba con un texto más corto.' }; } }
+  else if (adjunto || !c.delicado && c.mensajes.some(m => m.archivo)) r = await Adjuntos.responder(c, texto, adjunto, recibir, senal); corta();
+  r ||= await Cerebro.pedir('pensar', texto, { mensajes: c.mensajes.slice(-8).map(({ imagen, adjunto, archivo, ...m }) => m), delicado: c.delicado || 0 }); corta(); if (r.tapa) recibir({ tapa: r.tapa }); if (r.paso) recibir({ paso: r.paso });
+  let dicho = r.texto, fuentes = [], opciones = r.opciones || null, guarda = { ...r }, usoIA = !!r.dicha, imagen = r.imagen || null; const antes = c.mensajes.at(-1);
   if (IA.lista && !c.delicado && antes?.de === 'atlas' && FACIL.test(texto.trim())) { r.texto = dicho = undefined; Object.assign(r, { clase: 'facil', completa: texto, sin_red: 1, sistema: r.sistema || 'Eres Atlas. Explicas en español sencillo, de «tú».', tema: antes.tema }); guarda = {}; }
   if (dicho == null) {
     let art = null, mat = '', sueltos = [], nota = '';
@@ -149,8 +153,8 @@ async function conversar({ id, texto, red }, recibir, senal) {
     guarda = { tema: art?.titulo || r.tema || '', delicado: c.delicado, imagen, animo: r.animo };
   }
   if (!usoIA) recibir({ texto: dicho }); if (opciones?.length) recibir({ opciones }); if (fuentes.length) recibir({ fuentes }); if (imagen) recibir({ imagen });
-  const mio = r.tapa || texto; if (!c.titulo) c.titulo = mio.replace(/\s+/g, ' ').slice(0, 60); if (r.delicado) c.delicado = 1;
-  c.mensajes.push({ de: 'tu', texto: mio, entera: r.entera }, { de: 'atlas', texto: dicho, fuentes, imagen: imagen || undefined, animo: guarda.animo, opciones: opciones || undefined, ejercicio: guarda.ejercicio, mate: guarda.mate, tema: guarda.tema, libro: guarda.libro, delicado: guarda.delicado }); Chats.guardar(c);
+  const mio = r.tapa || texto; if (!c.titulo) c.titulo = (mio || adjunto?.nombre || '').replace(/\s+/g, ' ').slice(0, 60); if (r.delicado) c.delicado = 1;
+  c.mensajes.push({ de: 'tu', texto: mio, entera: r.entera, adjunto: adjunto ? { nombre: adjunto.nombre, tipo: adjunto.tipo, mini: adjunto.mini, clave: adjunto.clave } : undefined }, { de: 'atlas', texto: dicho, archivo: r.archivo, fuentes, imagen: imagen || undefined, animo: guarda.animo, opciones: opciones || undefined, ejercicio: guarda.ejercicio, mate: guarda.mate, tema: guarda.tema, libro: guarda.libro, delicado: guarda.delicado }); Chats.guardar(c);
 }
 // prueba un programa de Python en un hilo que se bota al terminar
 function probarPython(cod, sal) {

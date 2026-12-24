@@ -4,6 +4,7 @@ const volverA = (texto, f) => { const b = boton(texto, f, 'vuelve', 'atras'); re
 const listo = p => p.catch(e => { console.log(e); });
 
 // ---------- aprender ----------
+PAG.herramientas = paginaHerramientas;
 PAG.aprender = () => {
   const d = base('Aprender', 'Lecciones cortas y preguntas comprobadas. Tu avance queda en este navegador.'), z = nodo('div'); d.append(z);
   const inicioA = () => listo(pedir('escuela').then(s => {

@@ -10,8 +10,9 @@ const IA = {
     const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
     if (!a) this.porque = 'No encontré una tarjeta de video que el navegador pueda usar.'; else if (!a.features.has('shader-f16')) this.porque = 'Tu tarjeta de video es de un modelo anterior al que necesita la IA.'; else { this.hay = true; this.tarjeta = a.info?.vendor || ''; } this.alCambiar();
   },
-  activar(clave) {
-    const m = MODELOS.find(x => x.clave === clave); this.apagar(); this.usa = m; this.estado = 'Preparando la descarga…'; this.baja = this.de = 0; this.alCambiar(); const w = this.w = hilo('modelo.js');
+  ojos: false, mira: false,                         // ¿sabe ver imagenes? ¿esta encendida con esa pieza?
+  activar(clave, ojos = false) {
+    const m = MODELOS.find(x => x.clave === clave); this.apagar(); this.mira = ojos; this.usa = m; this.estado = 'Preparando la descarga…'; this.baja = this.de = 0; this.alCambiar(); const w = this.w = hilo('modelo.js');
     return new Promise((ok, mal) => {
       const falla = t => { if (this.w === w) { this.apagar(); this.estado = t; this.alCambiar(); } mal(Error(t)); };
       w.onerror = e => { e.preventDefault?.(); falla('El navegador no dejó arrancar la IA.'); };
@@ -22,19 +23,19 @@ const IA = {
         if (d.error && !this.activa) { console.error(d.error); return falla(/memory|alloc|buffer|device|lost/i.test(d.error) ? 'No cupo en la memoria de tu equipo. Cierra otros programas y prueba otra vez.' : /fetch|network|load/i.test(d.error) ? 'Se cortó la descarga. Revisa Internet y vuelve a intentarlo: sigue donde quedó cada archivo terminado.' : 'No pude encender la IA en este equipo.'); }
         this._oye?.(d);
       };
-      w.postMessage({ abrir: m.id, version: m.version });
+      w.postMessage({ abrir: m.id, version: m.version, ojos });
     });
   },
   // si ya la descargaste, se enciende sola cuando hace falta
   get lista() { return this.activa || this.hay && guardado.leer('ia.tengo', []).length > 0; },
-  apagar() { this.w?.terminate(); this.w = null; this.activa = false; this.usa = null; this._oye = null; this.estado = ''; },
+  apagar() { this.w?.terminate(); this.w = null; this.activa = this.mira = false; this.usa = null; this._oye = null; this.estado = ''; },
   async borrar() { this.apagar(); await caches.delete('ia-de-atlas'); guardado.quitar('ia.tengo'); guardado.quitar('ia.usa'); this.alCambiar(); },
   // escribe la respuesta y la va entregando
-  escribir(mensajes, recibir, senal, { tope = 700, calor = .4 } = {}) {
+  escribir(mensajes, recibir, senal, { tope = 700, calor = .4, imagen } = {}) {
     return new Promise((ok, mal) => {
       const corta = () => this.w?.postMessage({ parar: 1 }); senal?.addEventListener('abort', corta, { once: true });
       this._oye = d => { if (d.t) recibir(d.t); if (d.fin || d.error) { this._oye = null; senal?.removeEventListener('abort', corta); if (d.fin) { this.dato = d; ok(d); } else { console.error(d.error); if (/lost|device/i.test(d.error)) { this.apagar(); this.alCambiar(); } mal(Error('La IA se detuvo. Prueba de nuevo o vuelve a encenderla en Cerebro.')); } } };
-      this.w.postMessage({ mensajes, tope, calor });
+      this.w.postMessage({ mensajes, tope, calor, imagen });
     });
   },
 };
