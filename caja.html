@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Prueba aislada</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'">
+</head><body><script>
+// Aqui se prueba codigo ajeno. Solo funciona dentro de un marco aislado (origen «null»): sin Internet, sin tus datos y sin la pagina de Atlas.
+if (self.origin === 'null' && parent !== self) {
+  addEventListener('message', function una(e) {
+    if (e.source !== parent || !e.data || typeof e.data.codigo !== 'string') return; removeEventListener('message', una);
+    const d = e.data, P = parent, di = t => P.postMessage({ clave: d.clave, t }, '*'), V = x => typeof x === 'string' ? x : x instanceof Error ? String(x) : (() => { try { return JSON.stringify(x) ?? String(x); } catch (y) { return String(x); } })();
+    if (d.html) { document.open(); document.write('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; media-src data: blob:; font-src data:; form-action \'none\'; base-uri \'none\'">' + d.codigo); document.close(); return; }
+    for (const m of ['log', 'info', 'warn', 'error']) console[m] = (...a) => di(a.map(V).join(' '));
+    onerror = m => { di('ERROR: ' + m); return true; }; onunhandledrejection = y => di('ERROR: ' + V(y.reason));
+    const s = document.createElement('script'); s.textContent = d.codigo; document.body.append(s); setTimeout(() => P.postMessage({ clave: d.clave, fin: 1 }, '*'), 1500);
+  });
+  parent.postMessage({ caja: 1 }, '*');
+} else document.body.textContent = 'Esta página solo sirve dentro de Atlas.';
+</script></body></html>

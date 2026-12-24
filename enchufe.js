@@ -1,0 +1,127 @@
+// El enchufe: lo que en el Atlas de escritorio hacia un servidor, aqui lo hace tu propio navegador.
+// Tus conversaciones se guardan en este navegador (localStorage). Solo sale una cosa, y solo si «Wikipedia» esta encendido: las palabras del tema que se busca.
+const politica = window.trustedTypes ? trustedTypes.createPolicy('atlas', { createHTML: s => s, createScriptURL: s => { if (!s.startsWith('blob:' + location.origin + '/') && s !== SITIO + 'sw.js') throw TypeError('Direccion no permitida'); return s; } }) : { createHTML: s => s, createScriptURL: s => s };
+const SITIO = new URL('./', location.href).href.split(/[?#]/)[0];
+// un hilo nace de un blob para que herede las reglas de seguridad de esta pagina; el sitio gratis no deja ponerselas de otra forma
+const hilo = archivo => { const u = URL.createObjectURL(new Blob([`import ${JSON.stringify(SITIO + archivo)};`], { type: 'text/javascript' })), w = new Worker(politica.createScriptURL(u), { type: 'module' }); w.suelta = () => URL.revokeObjectURL(u); return w; };
+
+// ---------- lo guardado ----------
+const guardado = {
+  leer(k, si) { try { const x = localStorage.getItem('atlas.' + k); return x == null ? si : JSON.parse(x); } catch (e) { return si; } },
+  poner(k, v) { try { localStorage.setItem('atlas.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  quitar(k) { try { localStorage.removeItem('atlas.' + k); } catch (e) { /* sin memoria */ } },
+  claves() { try { return Object.keys(localStorage).filter(k => k.startsWith('atlas.')); } catch (e) { return []; } },
+};
+const Chats = {
+  vivos: new Map(),                                 // si el navegador no deja guardar, la conversacion vive mientras la pestana este abierta
+  lista() { return guardado.leer('lista', []).concat([...this.vivos.values()].filter(c => c.suelta).map(({ id, titulo, fecha }) => ({ id, titulo, fecha }))).sort((a, b) => b.fecha - a.fecha); },
+  abrir(id) { return this.vivos.get(id) || guardado.leer('chat.' + id, null) || { id, titulo: '', mensajes: [] }; },
+  guardar(c) {
+    c.fecha = Date.now() / 1000; this.vivos.set(c.id, c); const l = guardado.leer('lista', []).filter(x => x.id !== c.id); l.unshift({ id: c.id, titulo: c.titulo, fecha: c.fecha });
+    while (l.length > 200) guardado.quitar('chat.' + l.pop().id);
+    while (!guardado.poner('chat.' + c.id, c) || !guardado.poner('lista', l)) { if (l.length < 2) { c.suelta = true; return; } guardado.quitar('chat.' + l.pop().id); }      // sin espacio: se va la mas vieja
+    c.suelta = false;
+  },
+  borrar(id) { this.vivos.delete(id); guardado.quitar('chat.' + id); guardado.poner('lista', guardado.leer('lista', []).filter(x => x.id !== id)); },
+};
+
+// ---------- el cerebro ----------
+const Cerebro = {
+  w: null, n: 0, pide: new Map(), listo: null, estado: 'Despertando…', alCambiar: () => {},
+  encender() {
+    this.listo = new Promise((ok, mal) => {
+      const w = this.w = hilo('obrero.js'); this.estado = 'Despertando…'; this.alCambiar();
+      w.onmessage = ({ data: d }) => {
+        if (d.listo) { w.suelta(); this.estado = 'Listo'; this.alCambiar(); return ok(); }
+        if (d.matematicas) return;
+        if (d.abrir) { this.estado = 'No arrancó'; this.alCambiar(); return mal(Error('Atlas no pudo arrancar en este navegador. Actualízalo o prueba con otro. ' + d.error.slice(-160))); }
+        const p = this.pide.get(d.n); if (!p) return; clearTimeout(p.t); if (d.espera) return; if (d.empieza) { p.t = setTimeout(() => this.cortar(), 14000); return; }
+        this.pide.delete(d.n); for (const k in d.archivos || {}) guardado.poner('archivo.' + k, d.archivos[k]); d.error ? p.mal(Error('Algo falló por dentro. Pregúntalo de otra forma.')) : p.ok(d.r); if (d.error) console.error(d.error);
+      };
+      w.onerror = e => { e.preventDefault?.(); this.estado = 'No arrancó'; this.alCambiar(); mal(Error('Tu navegador no dejó arrancar a Atlas. Necesita uno de 2023 en adelante.')); };
+      const a = {}; for (const k of ['tarjetas.json', 'progreso.json']) { const t = guardado.leer('archivo.' + k); if (typeof t === 'string') a[k] = t; } w.postMessage({ abrir: 1, archivos: a });
+    }); this.listo.catch(() => {});
+  },
+  async pedir(que, ...datos) { await this.listo; const n = ++this.n; return new Promise((ok, mal) => { this.pide.set(n, { ok, mal }); this.w.postMessage({ n, que, datos }); }); },
+  cortar() { this.w.terminate(); for (const p of this.pide.values()) { clearTimeout(p.t); p.mal(Error('Esa cuenta es demasiado larga y la detuve. Prueba con algo más corto.')); } this.pide.clear(); this.encender(); },
+};
+
+// ---------- Wikipedia ----------
+const Wiki = {
+  // Wikipedia pide identificarse y no preguntar demasiado seguido. Si dice «espera», se espera una vez.
+  async traer(datos, senal, avisa, otra) {
+    const u = 'https://es.wikipedia.org/w/api.php?' + new URLSearchParams({ origin: '*', action: 'query', format: 'json', formatversion: '2', maxage: '86400', smaxage: '86400', ...datos }), r = await fetch(u, { signal: senal, credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Api-User-Agent': `Atlas-Web/1.0 (${SITIO})` } });
+    if (r.status === 429 && !otra) { const s = Math.min(20, +r.headers.get('retry-after') || 8); avisa?.(`Wikipedia pide esperar ${s} segundos`); await new Promise(ok => setTimeout(ok, s * 1000 + 300)); if (senal?.aborted) throw new DOMException('', 'AbortError'); return this.traer(datos, senal, avisa, 1); }
+    if (!r.ok) throw Error('Wikipedia no respondió'); return (await r.json()).query?.pages || [];
+  },
+  // el articulo que mejor responde: {titulo, url, parrafos}
+  async hallar(consulta, pregunta, senal, avisa) {
+    const P = (await this.traer({ generator: 'search', gsrsearch: consulta, gsrlimit: '8', prop: 'extracts|pageprops', ppprop: 'disambiguation', exintro: '1', explaintext: '1', exlimit: 'max', exchars: '700' }, senal, avisa)).filter(p => p.extract && !p.pageprops?.disambiguation && !/desambiguaci|puede referirse a:|puede hacer referencia a:/i.test(p.title + p.extract.slice(0, 160))).sort((a, b) => a.index - b.index);
+    if (!P.length) return null; const N = await Cerebro.pedir('ordenar', pregunta, consulta, P.map(p => [p.title, p.extract])), k = P.map((p, i) => [N[i], p]).sort((a, b) => b[0] - a[0])[0]; if (k[0] < .2) return null;
+    const [a] = await this.traer({ titles: k[1].title, prop: 'extracts', explaintext: '1', exsectionformat: 'plain' }, senal, avisa), t = (a?.extract || k[1].extract).slice(0, 120000);
+    return { titulo: k[1].title, url: 'https://es.wikipedia.org/wiki/' + encodeURIComponent(k[1].title.replace(/ /g, '_')), parrafos: t.split('\n').map(x => x.trim()).filter(x => x.length > 60) };
+  },
+};
+
+// ---------- acciones ----------
+const nuevoId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, '0')).join('');
+const ACCIONES = {
+  estado: () => ({ chats: Chats.lista() }),
+  chat: ({ id }) => Chats.abrir(id),
+  borrar: ({ id }) => { Chats.borrar(id); return {}; },
+  cortar: ({ id, desde }) => { const c = Chats.abrir(id); c.mensajes.length = Math.min(c.mensajes.length, desde); c.delicado = c.mensajes.some(m => m.delicado) ? 1 : 0; Chats.guardar(c); return {}; },
+  buscar({ texto }) {
+    const pela = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = pela(texto), R = [];
+    for (const { id, titulo } of Chats.lista()) { const m = Chats.abrir(id).mensajes.find(m => pela(m.texto).includes(q)); if (m || pela(titulo).includes(q)) { const i = m ? Math.max(0, pela(m.texto).indexOf(q) - 40) : 0; R.push({ id, titulo, trozo: m ? (i ? '…' : '') + m.texto.slice(i, i + 130).replace(/[*#`$]/g, '') + '…' : '' }); } if (R.length > 24) break; } return { resultados: R };
+  },
+  escuela: d => Cerebro.pedir('pagina', d),
+  proteger: d => Cerebro.pedir('proteger', d),
+};
+async function pedir(a, d = {}) { try { return await ACCIONES[a](d); } catch (e) { avisar(e.message); throw e; } }
+
+const NECESITA = { codigo: 'Escribir código a tu medida', escribir: 'Escribir textos a tu medida', charla: 'Conversar de temas abiertos', leccion: 'Adaptar la explicación a lo que pides' };
+// responde un mensaje. Va avisando con recibir({paso | texto | quita, pon | opciones | fuentes})
+const FACIL = /^(?:expl[ií]ca(?:me)?lo|dilo|d[ií]melo) (?:de forma |de manera )?(?:m[aá]s )?(?:f[aá]cil|sencill[oa]|simple)\W*$/i;
+async function conversar({ id, texto, red }, recibir, senal) {
+  const c = id ? Chats.abrir(id) : { id: nuevoId(), titulo: '', mensajes: [] }, corta = () => { if (senal.aborted) throw new DOMException('', 'AbortError'); };
+  recibir({ id: c.id, lugar: c.mensajes.length }); if (Cerebro.estado !== 'Listo') recibir({ paso: 'Despertando. La primera vez descarga unos 11 MB' });
+  const r = await Cerebro.pedir('pensar', texto, { mensajes: c.mensajes.slice(-8), delicado: c.delicado || 0 }); corta(); if (r.tapa) recibir({ tapa: r.tapa }); if (r.paso) recibir({ paso: r.paso });
+  let dicho = r.texto, fuentes = [], opciones = r.opciones || null, guarda = { ...r }, usoIA = false; const antes = c.mensajes.at(-1);
+  if (IA.lista && !c.delicado && antes?.de === 'atlas' && FACIL.test(texto.trim())) { r.texto = dicho = undefined; Object.assign(r, { clase: 'facil', completa: texto, sin_red: 1, sistema: r.sistema || 'Eres Atlas. Explicas en español sencillo, de «tú».', tema: antes.tema }); guarda = {}; }
+  if (dicho == null) {
+    let art = null, mat = '', sueltos = [];
+    if (red && r.consulta && !r.sin_red) { recibir({ paso: `Buscando «${r.consulta}» en Wikipedia` }); try { art = await Wiki.hallar(r.consulta, r.completa, senal, t => recibir({ paso: t })); } catch (e) { corta(); recibir({ paso: 'No pude llegar a Wikipedia' }); } corta(); if (art) recibir({ paso: 'Leyendo: ' + art.titulo }); }
+    if (art || r.leccion) [mat, sueltos] = await Cerebro.pedir('material', r.completa, art?.titulo || '', art?.parrafos || [], r.leccion || ''); corta();
+    if (art) fuentes = [{ titulo: 'Wikipedia · ' + art.titulo, url: art.url }];
+    // en una crisis responde un texto escrito y revisado, nunca un modelo pequeño; y los datos sueltos no se los inventa
+    if (IA.lista && !art && !r.respaldo && (r.clase !== 'saber' || r.privado)) {
+      usoIA = true; if (!IA.activa) { recibir({ paso: 'Encendiendo la IA' }); await IA.activar(MODELOS[0].clave); corta(); } if (r.clase === 'facil') { mat = antes.texto; r.pedido = `Vuelve a explicar esto con palabras muy sencillas y un ejemplo cotidiano. No agregues cifras, fechas ni nombres que no estén aquí:\n\n${antes.texto.slice(0, 3000)}`; }
+      const M = [{ role: 'system', content: r.sistema }, ...(r.clase === 'facil' ? [] : c.mensajes.slice(-6)).map(m => ({ role: m.de === 'tu' ? 'user' : 'assistant', content: m.texto.slice(0, 900) })), { role: 'user', content: r.pedido || await Cerebro.pedir('pedido', r.completa, mat, r.largo || 'normal') }]; dicho = '';
+      recibir({ paso: r.clase === 'codigo' ? 'Escribiendo el código' : 'Escribiendo' }); await IA.escribir(M, t => { dicho += t; recibir({ texto: t }); }, senal, { tope: { codigo: 1400, charla: 420, escribir: 900 }[r.clase] || 600, calor: r.clase === 'charla' || r.clase === 'escribir' ? .7 : .3 }); corta(); if (!dicho.trim()) throw Error('La IA no devolvió texto. Prueba de nuevo.');
+      const l = await Cerebro.pedir('limpiar', dicho, mat, r.completa, r.largo || 'normal'); if (l.texto !== dicho) { recibir({ quita: dicho, pon: l.texto }); dicho = l.texto; } if (l.quitadas) recibir({ paso: `Quité ${l.quitadas === 1 ? 'una frase' : l.quitadas + ' frases'} con datos sin comprobar` });
+      if (r.privado) { const nota = '\n\n*Lo escribió una IA pequeña y puede equivocarse. Si es de salud, legal o de dinero, confírmalo con un profesional.*'; dicho += nota; recibir({ texto: nota }); }
+    } else if (r.respaldo) dicho = r.respaldo;
+    else if (art) {
+      let x = await Cerebro.pedir('contar', r.completa, art.titulo, art.parrafos.slice(0, 160), r.largo === 'corto');
+      if (!x.hallo && r.consulta2) { try { recibir({ paso: `Buscando «${r.consulta2}»` }); const b = await Wiki.hallar(r.consulta2, r.completa, senal, t => recibir({ paso: t })); if (b && b.titulo !== art.titulo) { const y = await Cerebro.pedir('contar', r.completa, b.titulo, b.parrafos.slice(0, 160), r.largo === 'corto'); if (y.hallo) { x = y; art = b; fuentes = [{ titulo: 'Wikipedia · ' + b.titulo, url: b.url }]; } } } catch (e) { corta(); } }
+      dicho = x.texto + '\n\n*Texto de Wikipedia, licencia CC BY-SA 4.0.*';
+    }
+    else if (r.leccion) dicho = `**${r.titulo[0].toUpperCase() + r.titulo.slice(1)}**\n\n${r.leccion}`;
+    else {
+      const que = NECESITA[r.clase]; dicho = que ? `${que} ${IA.hay ? 'necesita la IA, que es opcional: se descarga una vez y corre en tu tarjeta de video, sin enviar nada.' : 'necesita la IA, y no puede correr aquí. ' + IA.porque}\n\nSin ella puedo explicar temas, resolver matemáticas paso a paso, buscar en Wikipedia y ponerte a practicar.` : r.privado ? 'No encontré una lección sobre eso. Como parece algo personal, **no lo busqué en Wikipedia**: así no sale de tu equipo.' : red ? 'No encontré nada claro sobre eso. Prueba con el nombre del tema, por ejemplo «fotosíntesis».' : 'No tengo una lección sobre eso, y Wikipedia está apagada. Enciéndela abajo si quieres que la consulte.';
+      if (que && IA.hay) opciones = [['', 'Activar la IA']]; else if (!opciones?.length) opciones = [['', '¿Qué puedes hacer?'], ['', 'quiz de cultura general'], ['', 'ponme ejercicios de álgebra']]; else if (!que) dicho += '\n\n¿Te refieres a una de estas?';
+    }
+    if (art) opciones = IA.lista ? [['', 'Explícamelo más fácil']] : null;
+    guarda = { tema: r.tema || art?.titulo || '', delicado: c.delicado };
+  }
+  if (!usoIA) recibir({ texto: dicho }); if (opciones?.length) recibir({ opciones }); if (fuentes.length) recibir({ fuentes });
+  const mio = r.tapa || texto; if (!c.titulo) c.titulo = mio.replace(/\s+/g, ' ').slice(0, 60); if (r.delicado) c.delicado = 1;
+  c.mensajes.push({ de: 'tu', texto: mio }, { de: 'atlas', texto: dicho, fuentes, opciones: opciones || undefined, ejercicio: guarda.ejercicio, mate: guarda.mate, tema: guarda.tema, libro: guarda.libro, delicado: guarda.delicado }); Chats.guardar(c);
+}
+// prueba un programa de Python en un hilo que se bota al terminar
+function probarPython(cod, sal) {
+  return new Promise(ok => { const w = hilo('taller.js'), L = []; let t = setTimeout(() => fin('No pudo arrancar.'), 40000); const fin = x => { clearTimeout(t); w.terminate(); w.suelta(); if (x) L.push(x); sal(L.join('\n') || '(no imprimió nada)'); ok(); };
+    sal('Abriendo Python…'); w.onmessage = ({ data: d }) => { if (d.t != null) { L.push(d.t); sal(L.join('\n')); } if (d.empieza) { clearTimeout(t); t = setTimeout(() => fin('(detenido: tardó más de 10 segundos)'), 10000); sal('Ejecutando…'); } if (d.fin) fin(); }; w.onerror = () => fin('Tu navegador no dejó abrir Python.'); w.postMessage({ codigo: cod }); });
+}
+function borrarTodo() { Cerebro.w?.terminate(); Chats.vivos.clear(); for (const k of guardado.claves()) { try { localStorage.removeItem(k); } catch (e) { /* nada */ } } }
+Cerebro.encender();
