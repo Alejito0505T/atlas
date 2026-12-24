@@ -1,9 +1,16 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://es.wikipedia.org https://huggingface.co/onnx-community/ https://*.hf.co; frame-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types atlas; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://thumb.wikimedia.org https://upload.wikimedia.org; connect-src 'self' https://es.wikipedia.org https://es.wiktionary.org https://api.open-meteo.com https://geocoding-api.open-meteo.com https://open.er-api.com https://www.datos.gov.co https://huggingface.co/onnx-community/ https://*.hf.co; frame-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types atlas; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Atlas: lecciones, matemáticas paso a paso, quices y Wikipedia. Gratis, sin cuenta y sin rastreo. Corre en tu navegador.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Atlas</title>
+<link rel="canonical" href="https://alejito0505t.github.io/atlas/">
+<meta property="og:type" content="website"><meta property="og:locale" content="es_CO"><meta property="og:site_name" content="Atlas"><meta property="og:url" content="https://alejito0505t.github.io/atlas/">
+<meta property="og:title" content="Atlas, un profesor gratis en tu navegador"><meta property="og:description" content="Lecciones, matemáticas paso a paso, quices y juegos. Sin cuenta, sin anuncios y sin rastreo.">
+<meta property="og:image" content="https://alejito0505t.github.io/atlas/compartir.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Atlas: pregunta, aprende, practica">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#8d1450">
+<link rel="apple-touch-icon" href="icono-192.png">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="atlas.webmanifest">
@@ -34,7 +41,7 @@
     <div class="caja" id="caja">
       <textarea id="texto" rows="1" placeholder="Pregúntale a Atlas" autofocus aria-label="Mensaje"></textarea>
       <div class="mandos">
-        <button id="red" class="ficha" title="Busca en Wikipedia lo que no está en las lecciones. Solo sale el tema, no la conversación."><span>Wikipedia</span></button>
+        <button id="red" class="ficha" title="Busca en Wikipedia, el diccionario, el clima y las monedas. Solo sale lo que se busca, no la conversación."><span>Internet</span></button>
         <span class="hueco"></span>
         <button id="enviar" aria-label="Enviar"></button>
       </div>

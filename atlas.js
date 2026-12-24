@@ -10,7 +10,7 @@ const animar = si => { raiz.classList.toggle('quieto', !si); cofre.poner('animar
 // ---------- piezas ----------
 const TRAZOS = {
   aprender: 'M4 5.500c3 0 6 .5 8 2 2-1.500 5-2 8-2v13c-3 0-6 .5-8 2-2-1.500-5-2-8-2v-13ZM12 7.500v13M15 11l1.500-.5M15 14l1.500-.5', biblioteca: 'M5 4h3.500v16H5V4ZM10 4h3.500v16H10V4ZM15.200 5.100l3.300-.8 3.700 15-3.300.8-3.700-15Z', seguridad: 'M12 3l7.500 3v5.500c0 4.500-3 7.800-7.500 9.500-4.500-1.700-7.500-5-7.500-9.500V6L12 3ZM8.800 12l2.300 2.300 4.200-4.500', ajustes: 'M4 7h9M17 7h3M15 9.500v-5M4 17h3M11 17h9M9 19.500v-5', matraz: 'M9.500 3h5M10.500 3v6L5 18.500c-.6 1.200.2 2.500 1.500 2.500h11c1.300 0 2.100-1.300 1.500-2.500L13.500 9V3M7.500 15h9', atras: 'M14.500 6l-6 6 6 6', sigue: 'M9.500 6l6 6-6 6',
-  mas: 'M12 5v14M5 12h14', brujula: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15.500 8.500l-2 5-5 2 2-5 5-2Z', campana: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15L6 16ZM10 21h4', libro: 'M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2ZM12 6v14', pausa: 'M9 6v12M15 6v12', lupa: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16 16l4.500 4.500', construir: 'M4 20l3-1L19 7l-2-2L5 17l-1 3ZM14.500 7.500l2 2M13 20h7', guias: 'M6 3h8l4 4v14H6V3ZM14 3v4h4M9 12h6M9 16h6',
+  mas: 'M12 5v14M5 12h14', compartir: 'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7', brujula: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15.500 8.500l-2 5-5 2 2-5 5-2Z', campana: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15L6 16ZM10 21h4', libro: 'M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2ZM12 6v14', pausa: 'M9 6v12M15 6v12', lupa: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16 16l4.500 4.500', construir: 'M4 20l3-1L19 7l-2-2L5 17l-1 3ZM14.500 7.500l2 2M13 20h7', guias: 'M6 3h8l4 4v14H6V3ZM14 3v4h4M9 12h6M9 16h6',
   ensenar: 'M3 9l9-4 9 4-9 4-9-4ZM7 11v5c3 2.500 7 2.500 10 0v-5M21 9v6', memoria: 'M7 3h10v18l-5-4-5 4V3Z', personalidad: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c1-5 4-7 8-7s7 2 8 7', cerebro: 'M7 7h10v10H7V7ZM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', examen: 'M5 4h14v17H5V4ZM8.500 10l1.500 1.500 3-3M8.500 16l1.500 1.500 3-3M15.500 10.500h1M15.500 16.500h1',
   plegar: 'M4 5h16v14H4V5ZM9.500 5v14', sol: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400', luna: 'M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500Z', auto: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 3v18M12 8h7.500M12 13h8.500M12 18h5.500',
   menu: 'M4 7h16M4 12h16M4 17h16', sube: 'M12 19V6M6 11.500L12 5.500l6 6', alto: 'M7.500 7.500h9v9h-9z', baja: 'M12 5v13M6 12.500l6 6 6-6', foto: 'M4 6h16v13H4V6ZM4 16l4.500-4.500 4 4 2.500-2.500 5 5M15.500 10.500h.01', mic: 'M12 14.500a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3ZM5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3', red: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', idea: 'M9 17.500h6M10 21h4M8.500 14.500C6.500 13 6 11 6 9.500a6 6 0 0 1 12 0c0 1.500-.5 3.500-2.500 5v3h-7v-3Z',
@@ -43,7 +43,7 @@ function preguntar({ titulo, texto = '', si = 'Aceptar', no = 'Cancelar', campo,
 // ---------- texto con formato: todo se escapa antes, asi el modelo no puede meter HTML ----------
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // un texto no puede disfrazar un enlace: solo se vuelven pulsables los de estos sitios; los demas se ven escritos
-const CONFIABLE = /^https:\/\/(?:[a-z-]+\.wikipedia\.org|creativecommons\.org|github\.com)\//;
+const CONFIABLE = /^https:\/\/(?:[a-z-]+\.wikipedia\.org|es\.wiktionary\.org|open-meteo\.com|www\.exchangerate-api\.com|www\.datos\.gov\.co|creativecommons\.org|github\.com)\//;
 const poner = (n, h) => { n.innerHTML = politica.createHTML(h); };
 const linea = s => esc(s).split(/(`[^`]+`)/).map(p => /^`[^`]+`$/.test(p) ? '<code>' + p.slice(1, -1) + '</code>' : p.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\s)\*([^*\s][^*]*)\*/g, '$1<i>$2</i>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, t, u) => CONFIABLE.test(u) ? `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>` : `${t} (${u})`)).join('');
 function prosa(t) {
@@ -169,6 +169,8 @@ function fichas(l) {
     s.append(nodo('i', '', (sitio || '?')[0].toUpperCase()), nodo('span', '', resto.length ? `${resto.join(' · ')} (${sitio})` : t)); z.append(s);
   }); return z;
 }
+// la foto del articulo, con su enlace de autoria
+function foto(i) { if (!i || !FOTO.test(i.src) || !red) return null; const f = nodo('figure', 'foto'), g = nodo('img'), c = nodo('figcaption'), a = nodo('a', '', 'Imagen: Wikimedia Commons'); g.loading = 'lazy'; g.referrerPolicy = 'no-referrer'; g.decoding = 'async'; g.alt = 'Imagen de ' + i.titulo; g.width = i.ancho || 480; g.height = i.alto || 320; g.onerror = () => f.remove(); g.src = i.src; if (CONFIABLE.test(i.url)) a.href = i.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; c.append(a); f.append(g, c); return f; }
 function pie(preg, resp, fuentes, lugar) {
   const caja = document.createDocumentFragment(), p = nodo('div', 'pie');
   if (fuentes?.length) caja.append(fichas(fuentes));
@@ -195,27 +197,28 @@ async function mandar(t) {
   if (!id) hoja.replaceChildren(); portada(false);
   if (estabaEnInicio) { const r = $('caja').getBoundingClientRect(); anima($('caja'), [{ transform: `translate(${cajaAntes.left - r.left}px,${cajaAntes.top - r.top}px)` }, { transform: 'none' }], 520); $('titulo').textContent = t; }
   hoja.querySelector('.sigue')?.remove(); const mia = ++pagina; $('texto').value = ''; alto();
-  const suyo = mio(t); suyo.classList.add('sale'); hoja.append(suyo); let lugar = null, resp = '', opciones = null, fuentes = [], pend = false, acabo = false, ruta = null;
+  const suyo = mio(t); suyo.classList.add('sale'); hoja.append(suyo); let lugar = null, resp = '', opciones = null, fuentes = [], imagen = null, pend = false, acabo = false, ruta = null;
   const c = nodo('div', 'atlas viva'), cuerpo = nodo('div'), espera = nodo('p', 'espera', 'Leyendo tu mensaje…'), t0 = Date.now();
   cuerpo.append(espera); c.append(sello(), cuerpo); hoja.append(c); bajar(); corte = new AbortController(); enviando(true);
   const reloj = setInterval(() => { if (resp) return clearInterval(reloj); const s = Math.round((Date.now() - t0) / 1000); if (s > 2) espera.textContent = `Preparando la respuesta… ${s} s`; }, 1000);
   const dibujar = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; const a = abajo(); if (resp && !acabo) pintar(cuerpo, resp, true); if (a) bajar(); }); };
   try {
     await conversar({ id, texto: t, red }, d => {
-      if (d.id && mia === pagina) id = d.id; if (d.lugar != null) lugar = d.lugar; if (d.tapa) t = d.tapa; if (d.opciones) opciones = d.opciones; if (d.fuentes) fuentes = d.fuentes; const a = abajo();
+      if (d.id && mia === pagina) id = d.id; if (d.lugar != null) lugar = d.lugar; if (d.tapa) t = d.tapa; if (d.opciones) opciones = d.opciones; if (d.fuentes) fuentes = d.fuentes; if (d.imagen) imagen = d.imagen; const a = abajo();
       if (d.paso) { if (!ruta) { ruta = hacerRuta(); c.insertBefore(ruta.nodo, cuerpo); } ruta.paso(d.paso); if (a) bajar(); }
       if (d.quita) { resp = resp.replace(d.quita, () => d.pon); dibujar(); } if (d.texto) { resp += d.texto; dibujar(); }
     }, corte.signal);
   } catch (e) { const p = nodo('p', e.name === 'AbortError' ? 'espera' : 'error', e.name === 'AbortError' ? 'Detenido. Esta respuesta no se guardó.' : e.message); if (!resp) cuerpo.replaceChildren(); c.append(p); }
   acabo = true; const cerca = abajo(); c.classList.remove('viva'); ruta?.cerrar(Math.max(1, Math.round((Date.now() - t0) / 1000)));
-  if (resp) { pintar(cuerpo, resp); if (opciones) c.append(teclas(opciones)); c.append(pie(t, resp, fuentes, lugar)); suyo.replaceWith(mio(t, lugar)); }
+  if (resp) { pintar(cuerpo, resp); const f = foto(imagen); if (f) cuerpo.prepend(f); if (!tablero(cuerpo, opciones?.length && /^\d$/.test(opciones[0][1])) && opciones) c.append(teclas(opciones)); c.append(pie(t, resp, fuentes, lugar)); suyo.replaceWith(mio(t, lugar)); }
   clearInterval(reloj); corte = null; enviando(false); if (mia === pagina && cerca) bajar(); refrescar();
 }
 // respuestas de un toque: las letras de un quiz, o lo que sigue
+function tablero(k, viva) { const x = [...k.querySelectorAll('td,th')]; if (x.length !== 9 || !x.every(c => /^[1-9XO]$/.test(c.textContent))) return false; k.querySelector('table').classList.add('triqui'); for (const c of x) { const n = c.textContent; if (/\d/.test(n)) { if (viva) { const b = boton('', () => mandar(n)); b.setAttribute('aria-label', 'Casilla ' + n); c.replaceChildren(b); } else c.replaceChildren(); } else c.dataset.ficha = n; } return viva; }
 function teclas(l) { const d = nodo('div', 'ideas sigue teclas'); l.forEach(([k, x]) => { const b = boton(k || x, () => mandar(k || x)); if (k) { b.className = 'letra'; b.title = x; b.setAttribute('aria-label', `${k}: ${x}`); } d.append(b); }); return d; }
 async function abrir(c) {
   if (corte) corte.abort(); const d = await pedir('chat', { id: c }); pagina++; id = c; ir('chat'); portada(false); hoja.replaceChildren(); let q = '';
-  for (const [i, m] of d.mensajes.entries()) { if (m.de === 'tu') { q = m.texto; hoja.append(mio(q, i)); } else { const n = nodo('div', 'atlas'), k = nodo('div'); pintar(k, m.texto); n.append(sello(), k, pie(q, m.texto, m.fuentes, i - 1)); if (m.opciones && i === d.mensajes.length - 1) k.after(teclas(m.opciones)); hoja.append(n); } }
+  for (const [i, m] of d.mensajes.entries()) { if (m.de === 'tu') { q = m.texto; hoja.append(mio(q, i)); } else { const n = nodo('div', 'atlas'), k = nodo('div'); pintar(k, m.texto); const g = foto(m.imagen); if (g) k.prepend(g); n.append(sello(), k, pie(q, m.texto, m.fuentes, i - 1)); const u = i === d.mensajes.length - 1; if (!tablero(k, u && m.opciones && /^\d$/.test(m.opciones[0][1])) && m.opciones && u) k.after(teclas(m.opciones)); hoja.append(n); } }
   bajar(); lateral(); anima(hoja, [{ opacity: 0 }, { opacity: 1 }], 180);
 }
 
@@ -226,12 +229,15 @@ const IDEAS = [
   ['¿Qué pasaría si la Luna desapareciera?', '¿Qué pasaría si dejáramos de dormir?', '¿Por qué el cielo es azul?', '¿Cómo se forman los huracanes?', '¿Qué es un agujero negro?', '¿Por qué bostezamos?'],
   ['Ponme ejercicios de álgebra', 'Grafica x^3 - 3x', 'Resuelve x^2 - 5x + 6 = 0', 'Deriva x^2 * sen(x)', 'Balancea C3H8 + O2 -> CO2 + H2O', 'Se deja caer una piedra desde 45 m, ¿cuánto tarda?', 'Tabla de verdad de p y q -> r'],
   ['Crea una contraseña segura', '¿Cómo protejo mi WhatsApp?', '¿Qué es el phishing?', '¿Cómo empezar en ciberseguridad?'],
+  ['Juguemos triqui', 'Juguemos a adivinar el número', 'Juguemos a adivinar la palabra', '¿Cuándo es luna llena?', 'Dime un dato curioso', '2026 en números romanos'],
+  ['¿Cómo funciona Internet?', '¿Cómo hago una tutela?', 'Mi celular está lento', '¿Qué cocino hoy?', 'Tips para estudiar', '¿Qué es un eclipse?'],
   ['Hazme una entrevista técnica', 'Entrevista en inglés', 'Quiz de cultura general', 'Quiz de ciencias', '¿Cuándo uso in, on y at?', 'Ponme un acertijo de lógica', 'Escríbeme una carta de renuncia'],
+  ['¿Qué clima hace en Bogotá?', '100 dólares a pesos', '¿Qué significa «efímero»?', 'Cuéntame un chiste', 'Receta de arepas'],
   ['¿Quién fue Gabriel García Márquez?', '¿Cuál es la capital de Mongolia?', '¿Cuándo cayó el Imperio romano?', '¿Qué es la Vía Láctea?']];
 const alAzar = l => l[Math.floor(Math.random() * l.length)];
 function inicio() {
   hoja.replaceChildren(); portada(true); $('titulo').textContent = ''; const d = nodo('div', 'inicio'); d.append(nodo('h2', '', saludo()), nodo('p', '', 'Lecciones, matemáticas paso a paso, quices y Wikipedia. Gratis, sin cuenta y sin rastrearte: corre en tu navegador.')); hoja.append(d);
-  const i = nodo('div', 'ideas'); i.id = 'sugiere'; IDEAS.map(alAzar).forEach(x => i.append(boton(x, () => mandar(x)))); $('caja').after(i); carta.repintar();
+  const i = nodo('div', 'ideas'); i.id = 'sugiere'; IDEAS.map(alAzar).sort(() => Math.random() - .5).slice(0, 6).forEach(x => i.append(boton(x, () => mandar(x)))); $('caja').after(i); carta.repintar();
 }
 const saludo = () => { const h = new Date().getHours(); return h < 5 ? '¿Seguimos despiertos?' : h < 12 ? 'Buenos días. ¿Por dónde empezamos?' : h < 19 ? 'Buenas tardes. ¿Qué hacemos?' : 'Buenas noches. ¿Qué hacemos?'; };
 
@@ -265,23 +271,28 @@ const PAG = {
   personalidad() {
     const d = base('Privacidad y ajustes', 'Atlas no tiene servidor, cuentas, anuncios ni rastreadores. No hay dónde guardar tus datos fuera de tu equipo.');
     const palanca = (t, nota, si, f) => { const l = nodo('label', 'item fila'), c = nodo('input'), s = nodo('span'); c.type = 'checkbox'; c.checked = si; c.onchange = () => f(c.checked); s.append(nodo('b', '', t), nodo('div', 'trozo', nota)); l.append(s, c); return l; };
-    d.append(palanca('Consultar Wikipedia', 'Solo salen las palabras del tema, nunca la conversación ni frases que parezcan personales. Wikipedia ve tu dirección de Internet, como cualquier página que visitas.', red, x => { red = x; modos(); }),
+    d.append(palanca('Consultar Internet', 'Wikipedia para los temas, el Wikcionario para las palabras, Open-Meteo para el clima y la TRM oficial o ExchangeRate-API para las monedas. Solo sale lo que se busca (un tema, una ciudad, una palabra), nunca la conversación ni frases que parezcan personales. Esos sitios ven tu dirección de Internet, como cualquier página que visitas.', red, x => { red = x; modos(); }),
       palanca('Animaciones', 'Apágalas si te distraen o si tu equipo va lento.', !calma.matches, animar));
     d.append(nodo('h3', '', 'Qué se guarda y dónde')); const l = nodo('ul'); ['Tus conversaciones, tarjetas y notas de los quices: solo en este navegador.', 'Si usas un computador compartido, otra persona podría abrirlas. Bórralas al terminar o usa una ventana privada.', 'Si borras los datos del navegador, se pierden. Guarda una copia si te importan.', 'El sitio donde está publicada la página (GitHub) registra las visitas, como todos los sitios. Atlas no recibe esos datos.'].forEach(x => l.append(nodo('li', '', x))); d.append(l);
     const f = nodo('div', 'fila'), lee = nodo('input'); lee.type = 'file'; lee.accept = '.json'; lee.hidden = true;
     f.append(boton('Guardar una copia', () => { const x = {}; for (const k of guardado.claves()) x[k] = localStorage.getItem(k); descargar(`atlas_copia_${new Date().toLocaleDateString('en-CA')}.json`, JSON.stringify({ atlas: 1, datos: x }), 'application/json'); }, '', 'bajar'),
       boton('Traer una copia', () => lee.click(), '', 'carpeta'), boton('Borrar todo', async () => { if (await preguntar({ titulo: '¿Borrar todo lo guardado?', texto: 'Se borran tus conversaciones, tarjetas y notas de este navegador. No se puede deshacer.', si: 'Borrar todo', peligro: 1 })) { borrarTodo(); location.reload(); } }, 'peligro', 'basura'), lee);
     lee.onchange = async () => { const a = lee.files[0]; lee.value = ''; if (!a) return; try { if (a.size > 12e6) throw 0; const j = JSON.parse(await a.text()); if (j.atlas !== 1 || typeof j.datos !== 'object') throw 0; const K = Object.entries(j.datos).filter(([k, v]) => /^atlas\.[\w.]{1,60}$/.test(k) && typeof v === 'string'); if (!await preguntar({ titulo: '¿Traer esta copia?', texto: 'Reemplaza lo que tienes guardado ahora en este navegador.', si: 'Traer' })) return; borrarTodo(); for (const [k, v] of K) localStorage.setItem(k, v); location.reload(); } catch (e) { avisar('Ese archivo no es una copia de Atlas.'); } };
-    d.append(f, nodo('h3', '', 'Cómo está protegida')); const p = nodo('ul'); ['Todo lo que ejecuta viene de esta misma página: ningún programa de terceros.', 'El navegador tiene orden de conectarse solo a este sitio, a Wikipedia y, si descargas la IA, a Hugging Face.', 'Los textos se limpian antes de mostrarse, para que nadie meta código en ellos.', 'El código que pruebas corre en un cuarto aislado, sin Internet y sin ver tus conversaciones.', 'El programa entero es público: cualquiera puede revisarlo.'].forEach(x => p.append(nodo('li', '', x)));
+    d.append(f, nodo('h3', '', 'Cómo está protegida')); const p = nodo('ul'); ['Todo lo que ejecuta viene de esta misma página: ningún programa de terceros.', 'El navegador tiene orden de conectarse solo a este sitio, a los de consulta que ves arriba y, si descargas la IA, a Hugging Face.', 'Los textos se limpian antes de mostrarse, para que nadie meta código en ellos.', 'El código que pruebas corre en un cuarto aislado, sin Internet y sin ver tus conversaciones.', 'El programa entero es público: cualquiera puede revisarlo.'].forEach(x => p.append(nodo('li', '', x)));
     d.append(p, nodo('p', 'trozo', 'Ninguna página puede protegerte de un virus que ya esté en tu equipo ni de una extensión maliciosa del navegador. Mantén ambos al día.')); return d;
   },
   guias() {
-    const d = base('Acerca de Atlas', 'Un profesor gratuito para cualquiera que quiera aprender. Lo creó Alejandro, en Colombia.'), l = nodo('ul');
+    const d = base('Acerca de Atlas', 'Un profesor gratuito para cualquiera que quiera aprender. Lo creó Alejandro, en Colombia.'), l = nodo('ul'), f = nodo('div', 'fila'); f.append(boton('Compartir Atlas', compartir, 'lleno', 'compartir')); if (instala) f.append(boton('Instalar en este equipo', async () => { const x = instala; instala = null; await x.prompt(); ir('guias'); }, '', 'bajar')); d.append(f);
     ['Puede equivocarse. Confirma lo importante con otra fuente.', 'Lo que dice de salud, leyes o dinero es para orientarte; no reemplaza a un profesional.', 'En una emergencia en Colombia, llama al 123.'].forEach(x => l.append(nodo('li', '', x))); d.append(l, nodo('h3', '', 'Hecho con'));
-    const c = nodo('ul'); [['SymPy y mpmath', 'cálculo exacto (BSD)'], ['Pyodide', 'Python dentro del navegador (MPL 2.0)'], ['bge-m3, de BAAI', 'de ahí se aprendió el significado de las palabras (MIT)'], ['Wikipedia en español', 'artículos (CC BY-SA 4.0)'], ['Qwen3.5, de Alibaba', 'la IA opcional (Apache 2.0)'], ['Transformers.js y ONNX Runtime', 'para correrla en el navegador (Apache 2.0 y MIT)'], ['Archivo, de Omnibus-Type', 'la letra (OFL)']].forEach(([a, b]) => { const x = nodo('li'); x.append(nodo('b', '', a), ': ' + b); c.append(x); });
+    const c = nodo('ul'); [['SymPy y mpmath', 'cálculo exacto (BSD)'], ['Pyodide', 'Python dentro del navegador (MPL 2.0)'], ['bge-m3, de BAAI', 'de ahí se aprendió el significado de las palabras (MIT)'], ['Wikipedia, Wikcionario y Wikimedia Commons', 'artículos, palabras e imágenes (CC BY-SA 4.0 y otras licencias libres)'], ['Open-Meteo', 'el clima (CC BY 4.0)'], ['ExchangeRate-API y datos.gov.co', 'las monedas y la TRM'], ['Qwen3.5, de Alibaba', 'la IA opcional (Apache 2.0)'], ['Transformers.js y ONNX Runtime', 'para correrla en el navegador (Apache 2.0 y MIT)'], ['Archivo, de Omnibus-Type', 'la letra (OFL)']].forEach(([a, b]) => { const x = nodo('li'); x.append(nodo('b', '', a), ': ' + b); c.append(x); });
     const p = nodo('p'); p.append(enlace('Licencias completas', 'licencias.txt')); d.append(c, p); return d;
   }
 };
+
+// ---------- compartir, instalar y actualizar ----------
+let instala = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); instala = e; });
+async function compartir() { const d = { title: 'Atlas', text: 'Atlas: un profesor gratis en el navegador. Sin cuenta ni anuncios.', url: SITIO }; if (navigator.share) try { return await navigator.share(d); } catch (e) { if (e.name === 'AbortError') return; } await copiar(d.url); avisar('Enlace copiado. Pégalo donde quieras.'); }
+function hayNueva() { if ($('nueva')) return; const b = boton('Hay una versión nueva. Actualizar', () => location.reload(), 'lleno', 'repetir'); b.id = 'nueva'; document.querySelector('.barra').append(b); }
 
 // ---------- lado ----------
 const llano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -300,7 +311,7 @@ function modos() { $('red').setAttribute('aria-pressed', red); cofre.poner('red'
 // ---------- paleta: Ctrl+K ----------
 async function paleta() {
   const d = $('paleta'); if (d.open) return d.close(); const q = campo('Escribe para buscar una sección o un chat', 'Buscar o ir a'), z = nodo('div'); let k = 0;
-  const cosas = () => [['Ir a', [['Inicio', 'chat', nuevo], ...Object.entries(TITULOS).map(([v, t]) => [t, v, async () => { await refrescar(); ir(v); }])]], ['Hacer', [['Cambiar entre claro y oscuro', 'luna', () => ponerTema(Relieve.oscuro() ? 'claro' : 'oscuro')], [red ? 'Dejar de consultar Wikipedia' : 'Consultar Wikipedia', 'red', () => $('red').click()], [calma.matches ? 'Encender las animaciones' : 'Apagar las animaciones', 'ojo', () => animar(calma.matches)], ['Hacer un quiz', 'examen', () => { nuevo(); mandar('quiz'); }], ['Ensayar una entrevista', 'chat', () => { nuevo(); mandar('quiero practicar una entrevista'); }], ['Repasar mis tarjetas', 'repetir', () => { nuevo(); mandar('repasemos'); }], ['Crear una contraseña segura', 'seguridad', () => { nuevo(); mandar('crea una contraseña segura'); }]]], ['Conversaciones', E.chats.map(c => [c.titulo, 'chat', () => abrir(c.id)])]];
+  const cosas = () => [['Ir a', [['Inicio', 'chat', nuevo], ...Object.entries(TITULOS).map(([v, t]) => [t, v, async () => { await refrescar(); ir(v); }])]], ['Hacer', [['Cambiar entre claro y oscuro', 'luna', () => ponerTema(Relieve.oscuro() ? 'claro' : 'oscuro')], [red ? 'Dejar de consultar Internet' : 'Consultar Internet', 'red', () => $('red').click()], [calma.matches ? 'Encender las animaciones' : 'Apagar las animaciones', 'ojo', () => animar(calma.matches)], ['Compartir Atlas', 'compartir', compartir], ['Jugar', 'examen', () => { nuevo(); mandar('juguemos'); }], ['Hacer un quiz', 'examen', () => { nuevo(); mandar('quiz'); }], ['Ensayar una entrevista', 'chat', () => { nuevo(); mandar('quiero practicar una entrevista'); }], ['Repasar mis tarjetas', 'repetir', () => { nuevo(); mandar('repasemos'); }], ['Crear una contraseña segura', 'seguridad', () => { nuevo(); mandar('crea una contraseña segura'); }]]], ['Conversaciones', E.chats.map(c => [c.titulo, 'chat', () => abrir(c.id)])]];
   const llenar = () => { const t = llano(q.value); z.replaceChildren(); for (const [g, l] of cosas()) { const x = l.filter(c => llano(c[0]).includes(t)).slice(0, t ? 8 : g === 'Ir a' || g === 'Hacer' ? 14 : 4); if (x.length) { z.append(nodo('h3', '', g)); x.forEach(c => { const b = boton('', () => { d.close(); c[2](); }); b.append(icono(c[1]), nodo('span', '', c[0])); b.onpointermove = () => marca([...z.querySelectorAll('button')].indexOf(b)); z.append(b); }); } } if (!z.children.length) z.append(nodo('p', '', 'No encontré nada con ese nombre.')); marca(0); };
   const marca = n => { const b = [...z.querySelectorAll('button')]; if (!b.length) return; k = (n + b.length) % b.length; b.forEach((x, i) => x.setAttribute('aria-selected', i === k)); b[k].scrollIntoView({ block: 'nearest' }); };
   q.oninput = llenar; q.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); marca(k + 1); } if (e.key === 'ArrowUp') { e.preventDefault(); marca(k - 1); } if (e.key === 'Enter') { e.preventDefault(); z.querySelectorAll('button')[k]?.click(); } };
@@ -324,7 +335,7 @@ $('nuevo').onclick = $('casa').onclick = nuevo; $('nuevo').title = 'Nueva conver
 const verPlegar = () => { const p = raiz.classList.contains('plegado'), n = p ? 'Abrir el menú' : 'Recoger el menú'; $('plegar').title = n; $('plegar').setAttribute('aria-label', n); }; $('plegar').onclick = () => { raiz.classList.toggle('plegado'); cofre.poner('plegado', raiz.classList.contains('plegado') ? '1' : '0'); verPlegar(); aguja(vistaActual); };
 $('enviar').onclick = () => mandar();
 $('texto').oninput = alto; $('texto').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!corte) mandar(); } };
-$('red').onclick = () => { red = !red; modos(); avisar(red ? 'Wikipedia encendida: solo sale el tema que se busca' : 'Wikipedia apagada: nada sale de tu equipo'); };
+$('red').onclick = () => { red = !red; modos(); avisar(red ? 'Internet encendida: solo sale lo que se busca' : 'Internet apagada: nada sale de tu equipo'); };
 let tb; $('buscar').oninput = e => { clearTimeout(tb); tb = setTimeout(async () => { const q = e.target.value.trim(); if (q.length < 2) { lateral(); return; } const x = (await pedir('buscar', { texto: q })).resultados; if (e.target.value.trim() !== q) return; $('chats').replaceChildren(...(x.length ? x.map(c => { const f = nodo('div'), h = nodo('div', 'chat'); h.append(boton(c.titulo, () => abrir(c.id), 'abrir')); f.append(h, nodo('div', 'trozo', c.trozo)); return f; }) : [nodo('div', 'trozo', 'Sin resultados')])); }, 250); };
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); paleta(); } else if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !document.querySelector('dialog[open]') && vistaActual === 'chat') { e.preventDefault(); $('texto').focus(); } else if (e.key === 'Escape') $('lado').classList.remove('ver'); });
 addEventListener('resize', () => aguja(vistaActual));
@@ -332,4 +343,4 @@ document.fonts?.ready.then(() => { aguja(vistaActual); carta.repintar(); });
 verTema(); verPlegar(); modos(); enviando(false); E = ACCIONES.estado(); portada(true); inicio(); lateral(); Cerebro.alCambiar();
 IA.mirar().catch(() => {});
 Cerebro.listo.catch(e => { if (vistaActual === 'chat' && !id) { const p = hoja.querySelector('.inicio p'); if (p) { p.className = 'error'; p.textContent = e.message; } } });
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register(politica.createScriptURL(SITIO + 'sw.js'), { updateViaCache: 'none' }).catch(() => {});
+if ('serviceWorker' in navigator && isSecureContext) { if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', hayNueva); navigator.serviceWorker.register(politica.createScriptURL(SITIO + 'sw.js'), { updateViaCache: 'none' }).catch(() => {}); }

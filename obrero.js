@@ -13,8 +13,11 @@ async function abrir(archivos) {
   py.runPython("import sys\nsys.path[:0] = ['/atlas']\nimport web, matematicas\nsys.meta_path.append(matematicas.Aviso)");
   llamar = py.globals.get('web').llamar;
   postMessage({ listo: 1 });
-  sympy = traer('sympy.zip').then(z => { py.unpackArchive(z, 'zip', { extractDir: '/sym' }); py.runPython("sys.path.append('/sym')\nsys.meta_path.remove(matematicas.Aviso)\nimport importlib\nimportlib.invalidate_caches()\nimport sympy\nfrom sympy.integrals import manualintegrate"); postMessage({ matematicas: 1 }); });
-  sympy.catch(() => {});
+  const c = navigator.connection; if (!c || !(c.saveData || c.type === 'cellular' || /2g|3g/.test(c.effectiveType))) calculo();      // con datos moviles espera a que haga falta
+}
+function calculo() {
+  if (sympy) return sympy; sympy = traer('sympy.zip').then(z => { py.unpackArchive(z, 'zip', { extractDir: '/sym' }); py.runPython("sys.path.append('/sym')\nsys.meta_path.remove(matematicas.Aviso)\nimport importlib\nimportlib.invalidate_caches()\nimport sympy\nfrom sympy.integrals import manualintegrate"); postMessage({ matematicas: 1 }); });
+  sympy.catch(() => { sympy = null; }); return sympy;
 }
 const cambios = () => { const s = {}; for (const f of GUARDA) { let t; try { t = py.FS.readFile('/atlas/' + f, { encoding: 'utf8' }); } catch (e) { continue; } if (t !== copia[f]) s[f] = copia[f] = t; } return s; };
 let fila = Promise.resolve();
@@ -26,7 +29,7 @@ async function atender(d) {
     let r;
     try { r = llamar(d.que, JSON.stringify(d.datos)); } catch (e) {
       if (!/Espera/.test(e.type || e.message)) throw e;
-      postMessage({ n: d.n, espera: 1 }); await sympy; postMessage({ n: d.n, empieza: 1 }); r = llamar(d.que, JSON.stringify(d.datos));   // era una cuenta y SymPy venia en camino
+      postMessage({ n: d.n, espera: 1 }); await calculo(); postMessage({ n: d.n, empieza: 1 }); r = llamar(d.que, JSON.stringify(d.datos));   // era una cuenta y SymPy venia en camino
     }
     postMessage({ n: d.n, r: JSON.parse(r), archivos: cambios() });
   } catch (e) { postMessage({ n: d.n, abrir: d.abrir, error: String(e.message || e).slice(-600) }); }
