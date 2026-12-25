@@ -26,6 +26,13 @@ const Nube = {
       for (const x of L) { if (!x.startsWith('data:')) continue; const y = x.slice(5).trim(); if (!y || y === '[DONE]') continue; let j; try { j = JSON.parse(y); } catch { continue; } const t = j.choices?.[0]?.delta?.content ?? j.response; if (typeof t === 'string' && t && todo.length < 12000) { todo += t; recibir(t); } }
     } if (!todo.trim()) throw Error('ia'); return todo;
   },
+  // la voz, a texto. Va como WAV en base64
+  async oir(wav) {
+    let b = ''; for (let i = 0; i < wav.length; i += 32766) b += btoa(String.fromCharCode(...wav.subarray(i, i + 32766))); let r;
+    try { r = await fetch(this.url + '/oir', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: b, signal: AbortSignal.timeout(40000), credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }); } catch (e) { throw Error('red'); }
+    const j = await r.json().catch(() => ({})); if (!r.ok) { if (j.falta === 'cupo' || j.falta === 'dia') this.agotada = Date.now() + 9e5; throw Error(j.falta || 'ia'); }
+    const t = typeof j.texto === 'string' ? j.texto.replace(/\s+/g, ' ').trim().slice(0, 1500) : ''; return /^(?:¡?gracias(?: por ver(?: el v[ií]deo)?)?[.!]*|subt[ií]tulos .*|.*amara\.org.*|m[uú]sica[.]?|\W*)$/i.test(t) ? '' : t;      // lo que esa IA inventa cuando solo hay ruido
+  },
   // la respuesta, o null si esto no va a la nube. {texto} ya se fue mostrando; {falta} explica por que no se pudo
   async responder(c, texto, r, antes, recibir, senal) {
     const modo = NECESITA[r.clase] ? r.clase === 'leccion' ? 'saber' : r.clase : r.clase; if (!['charla', 'escribir', 'codigo', 'facil', 'saber'].includes(modo) || !this.puede) return null;

@@ -160,7 +160,6 @@ $('alFinal').onclick = () => vista.scrollTo({ top: vista.scrollHeight, behavior:
 
 // ---------- conversar ----------
 const hablable = t => t.replace(/```[\s\S]*?```/g, ' (código en pantalla) ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/https?:\S+/g, '').replace(/[*#`|_]/g, ' ');
-function voz(t) { const s = speechSynthesis; if (s.speaking) { s.cancel(); return; } const u = new SpeechSynthesisUtterance(hablable(Formula.hablar(t))), v = s.getVoices().filter(x => x.lang.startsWith('es') && x.localService); u.lang = 'es-CO'; u.voice = v.find(x => /CO|MX|US|419/.test(x.lang)) || v[0] || null; if (!u.voice) return avisar('Tu equipo no tiene una voz en español instalada. No uso las de Internet para no enviar el texto.'); s.speak(u); }
 async function desde(n, t) { if (corte) return; const a = Chats.abrir(id).mensajes[n]?.adjunto; if (a && !Adjuntos.vivos.has(a.clave)) return avisar('Ese archivo no se guardó. Adjúntalo otra vez.'); await pedir('cortar', { id, desde: n }); await abrir(id); if (a) { Adjuntos.cola = Adjuntos.vivos.get(a.clave); Adjuntos.alCambiar(); } if (t != null) mandar(t); }
 function fichas(l) {
   const z = nodo('div', 'fuentes');
@@ -179,7 +178,7 @@ const dato = u => new Blob([Uint8Array.from(atob(u.split(',')[1]), x => x.charCo
 function pie(preg, resp, fuentes, lugar) {
   const caja = document.createDocumentFragment(), p = nodo('div', 'pie');
   if (fuentes?.length) caja.append(fichas(fuentes));
-  p.append(boton('Copiar', e => copiar(resp, e.currentTarget), '', 'copiar'), boton('Escuchar', () => voz(resp), '', 'oir'), ...(lugar == null ? [] : [boton('Repetir', () => desde(lugar, preg), '', 'repetir')]));
+  p.append(boton('Copiar', e => copiar(resp, e.currentTarget), '', 'copiar'), boton('Escuchar', e => Voz.decir(resp, e.currentTarget), 'oir', 'oir'), ...(lugar == null ? [] : [boton('Repetir', () => desde(lugar, preg), '', 'repetir')]));
   caja.append(p); return caja;
 }
 function mio(t, lugar, a) {
@@ -208,7 +207,7 @@ const Reloj = {
   quitar() { clearInterval(this.t); this.t = null; $('reloj')?.remove(); },
 };
 async function mandar(t) {
-  t = (t ?? $('texto').value).trim(); if (corte) { corte.abort(); return; } const adjunto = Adjuntos.cola; if (!t && !adjunto) return; if (t === 'Copia sin ubicación' && !adjunto) return Adjuntos.copiaLimpia(Chats.abrir(id).mensajes.findLast(m => m.archivo)?.archivo); t = expandir(t); if (t == null) return; if (adjunto) Adjuntos.quitar(); if (t === 'Activar la IA') { $('texto').value = ''; return ir('cerebro'); }
+  t = (t ?? $('texto').value).trim(); if (corte) { corte.abort(); return; } const hablada = Voz.porVoz; Voz.porVoz = false; Voz.parar(); const adjunto = Adjuntos.cola; if (!t && !adjunto) return; if (t === 'Copia sin ubicación' && !adjunto) return Adjuntos.copiaLimpia(Chats.abrir(id).mensajes.findLast(m => m.archivo)?.archivo); t = expandir(t); if (t == null) return; if (adjunto) Adjuntos.quitar(); if (t === 'Activar la IA') { $('texto').value = ''; return ir('cerebro'); }
   if (vistaActual !== 'chat') ir('chat');
   const cajaAntes = $('caja').getBoundingClientRect(), estabaEnInicio = document.body.classList.contains('en-inicio');
   if (!id) hoja.replaceChildren(); portada(false);
@@ -224,17 +223,18 @@ async function mandar(t) {
       if (d.id && mia === pagina) id = d.id; if (d.lugar != null) lugar = d.lugar; if (d.tapa) t = d.tapa; if (d.opciones) opciones = d.opciones; if (d.fuentes) fuentes = d.fuentes; if (d.imagen) imagen = d.imagen; if (d.reloj) Reloj.poner(d.reloj); const a = abajo();
       if (d.paso) { if (!ruta) { ruta = hacerRuta(); c.insertBefore(ruta.nodo, cuerpo); } ruta.paso(d.paso); if (a) bajar(); }
       if (d.quita) { resp = resp.replace(d.quita, () => d.pon); dibujar(); } if (d.texto) { resp += d.texto; dibujar(); }
-    }, corte.signal);
+    }, corte.signal); acabo = 1;
   } catch (e) { const p = nodo('p', e.name === 'AbortError' ? 'espera' : 'error', e.name === 'AbortError' ? 'Detenido. Esta respuesta no se guardó.' : e.message); if (!resp) cuerpo.replaceChildren(); c.append(p); }
-  acabo = true; const cerca = abajo(); c.classList.remove('viva'); ruta?.cerrar(Math.max(1, Math.round((Date.now() - t0) / 1000)));
+  acabo ||= 2; const cerca = abajo(); c.classList.remove('viva'); ruta?.cerrar(Math.max(1, Math.round((Date.now() - t0) / 1000)));
   if (resp) { pintar(cuerpo, resp); const f = foto(imagen); if (f) cuerpo.prepend(f); if (!tablero(cuerpo, opciones?.length && /^\d$/.test(opciones[0][1])) && opciones) c.append(teclas(opciones)); c.append(pie(t, resp, fuentes, lugar)); suyo.replaceWith(mio(t, lugar, adjunto)); }
   clearInterval(reloj); corte = null; enviando(false); if (mia === pagina && cerca) bajar(); refrescar();
+  if (hablada && Voz.contesta && acabo === 1 && mia === pagina && !Chats.abrir(id).delicado) Voz.decir(resp, c.querySelector('.pie .oir'));      // en un momento difícil no se dice en voz alta: puede haber alguien cerca
 }
 // respuestas de un toque: las letras de un quiz, o lo que sigue
 function tablero(k, viva) { const x = [...k.querySelectorAll('td,th')]; if (x.length !== 9 || !x.every(c => /^[1-9XO]$/.test(c.textContent))) return false; k.querySelector('table').classList.add('triqui'); for (const c of x) { const n = c.textContent; if (/\d/.test(n)) { if (viva) { const b = boton('', () => mandar(n)); b.setAttribute('aria-label', 'Casilla ' + n); c.replaceChildren(b); } else c.replaceChildren(); } else c.dataset.ficha = n; } return viva; }
 function teclas(l) { const d = nodo('div', 'ideas sigue teclas'); l.forEach(([k, x]) => { const b = boton(k || x, () => mandar(k || x)); if (k) { b.className = 'letra'; b.title = x; b.setAttribute('aria-label', `${k}: ${x}`); } d.append(b); }); return d; }
 async function abrir(c) {
-  if (corte) corte.abort(); const d = await pedir('chat', { id: c }); pagina++; id = c; ir('chat'); portada(false); hoja.replaceChildren(); let q = '';
+  if (corte) corte.abort(); Voz.parar(); const d = await pedir('chat', { id: c }); pagina++; id = c; ir('chat'); portada(false); hoja.replaceChildren(); let q = '';
   for (const [i, m] of d.mensajes.entries()) { if (m.de === 'tu') { q = m.texto; hoja.append(mio(q, i, m.adjunto)); } else { const n = nodo('div', 'atlas'), k = nodo('div'); pintar(k, m.texto); const g = foto(m.imagen); if (g) k.prepend(g); n.append(sello(), k, pie(q, m.texto, m.fuentes, i - 1)); const u = i === d.mensajes.length - 1; if (!tablero(k, u && m.opciones && /^\d$/.test(m.opciones[0][1])) && m.opciones && u) k.after(teclas(m.opciones)); hoja.append(n); } }
   bajar(); lateral(); anima(hoja, [{ opacity: 0 }, { opacity: 1 }], 180);
 }
@@ -291,8 +291,11 @@ const PAG = {
   personalidad() {
     const d = base('Privacidad y ajustes', Cuenta.hay ? 'Atlas no tiene anuncios ni rastreadores. Lo tuyo se queda en este equipo, salvo que crees una cuenta: entonces viaja cifrado. La IA en la nube recibe lo que escribes solo si la aceptas.' : Nube.hay ? 'Atlas no tiene cuentas, anuncios ni rastreadores, y no guarda tus datos fuera de tu equipo. Solo la IA en la nube recibe lo que escribes, y solo si la aceptas.' : 'Atlas no tiene servidor, cuentas, anuncios ni rastreadores. No hay dónde guardar tus datos fuera de tu equipo.');
     const palanca = (t, nota, si, f) => { const l = nodo('label', 'item fila'), c = nodo('input'), s = nodo('span'); c.type = 'checkbox'; c.checked = si; c.onchange = () => f(c.checked); s.append(nodo('b', '', t), nodo('div', 'trozo', nota)); l.append(s, c); return l; };
+    const escogeVoz = () => { const l = nodo('label', 'item fila'), s = nodo('span'), e = nodo('select'); s.append(nodo('b', '', 'Voz para leer'), nodo('div', 'trozo', Propia.puede ? `Cercano y Hondo son las voces de Atlas: artificiales, hechas por computador, y hablan sin enviar el texto. La primera vez cargan ${Propia.MB} MB. Las demás son de tu equipo.` : 'Las voces en español de este equipo que no usan Internet.')); const pon = (v, t, si) => { const o = nodo('option', '', t); o.value = v; o.selected = si; e.append(o); }; if (Propia.puede) Propia.VOCES.forEach(([k, t], i) => pon(k, t, Propia.cual === i)); for (const v of Voz.voces) pon(v.name, v.name, Propia.cual < 0 && v === Voz.suya); e.onchange = () => { guardado.poner('voz.cual', e.value); Voz.decir('Hola. Soy Atlas, a tu servicio.'); }; l.append(s, e); return l; };
     d.append(palanca('Consultar Internet', 'Wikipedia y Wikidata para los temas, el Wikcionario para las palabras, Open-Meteo para el clima y la TRM oficial o ExchangeRate-API para las monedas. Solo sale lo que se busca (un tema, una ciudad, una palabra), nunca la conversación ni frases que parezcan personales. Esos sitios ven tu dirección de Internet, como cualquier página que visitas.', red, x => { red = x; modos(); }),
       ...(Nube.hay ? [palanca('IA en la nube', 'Para conversar, redactar y programar. Envía lo que escribes, con los últimos mensajes de esa conversación, a una IA de Cloudflare, que dice no guardarlo ni entrenar con ello. No recibe tus fotos, tus documentos ni las conversaciones sobre una crisis. Atlas también frena las claves y los datos privados que reconoce, pero mejor no los escribas. Tiene un cupo gratis por día.', Nube.acepta, x => Nube.poner(x))] : []),
+      ...(Oido.hay ? [palanca('Micrófono', 'Para hablarle a Atlas. Graba solo mientras el botón está encendido. Si tu navegador sabe pasar la voz a texto, lo hace en tu equipo. Si no, el audio va a una IA de Cloudflare, que dice no guardarlo ni entrenar con él. Atlas no lo guarda.', guardado.leer('voz.nube', '') === 'si', x => guardado.poner('voz.nube', x ? 'si' : 'no'))] : []),
+      ...(Voz.voces.length || Propia.puede ? [...(Oido.hay ? [palanca('Contestar en voz alta', 'Cuando le hablas, Atlas también te responde hablando. El texto no se envía a ninguna parte.', Voz.contesta, x => guardado.poner('voz.contesta', x ? 'si' : 'no'))] : []), escogeVoz(), ...(Propia.puede ? [palanca('Efecto de asistente futurista', 'Un eco corto en las voces Cercano y Hondo.', Propia.efecto, x => { guardado.poner('voz.efecto', x ? 'si' : 'no'); if (Propia.lista && Propia.cual >= 0) Voz.decir('Hola. Soy Atlas, a tu servicio.'); })] : [])] : []),
       ...(Cuenta.puedeMejorar ? [palanca('Ayudar a mejorar Atlas', 'Solo para mayores de 18. ' + Cuenta.MEJORA, guardado.leer('mejorar', '') === 'si', x => guardado.poner('mejorar', x ? 'si' : 'no'))] : []),
       palanca('Animaciones', 'Apágalas si te distraen o si tu equipo va lento.', !calma.matches, animar));
     d.append(nodo('h3', '', 'Qué se guarda y dónde')); const l = nodo('ul'); ['Tus conversaciones, tarjetas, habilidades y notas de los quices: ' + (Cuenta.s ? 'en este navegador y, cifradas, en tu cuenta. Las de momentos difíciles, solo aquí.' : 'solo en este navegador.'), 'Las fotos y los archivos que adjuntas se leen en tu equipo y no se guardan: en la conversación queda una miniatura y lo que Atlas respondió.', 'Si usas un computador compartido, otra persona podría abrirlas. Bórralas al terminar o usa una ventana privada.', 'Si borras los datos del navegador, se pierden. Guarda una copia si te importan.', 'El sitio donde está publicada la página (GitHub) registra las visitas, como todos los sitios. Atlas no recibe esos datos.'].forEach(x => l.append(nodo('li', '', x))); d.append(l);
@@ -306,7 +309,7 @@ const PAG = {
   guias() {
     const d = base('Acerca de Atlas', 'Un profesor gratuito para cualquiera que quiera aprender. Lo creó Alejandro, en Colombia.'), l = nodo('ul'), f = nodo('div', 'fila'); f.append(boton('Compartir Atlas', compartir, 'lleno', 'compartir')); if (instala) f.append(boton('Instalar en este equipo', async () => { const x = instala; instala = null; await x.prompt(); ir('guias'); }, '', 'bajar')); d.append(f);
     ['Puede equivocarse. Confirma lo importante con otra fuente.', 'Lo que dice de salud, leyes o dinero es para orientarte; no reemplaza a un profesional.', 'En una emergencia en Colombia, llama al 123.'].forEach(x => l.append(nodo('li', '', x))); d.append(l, nodo('h3', '', 'Hecho con'));
-    const c = nodo('ul'); [['SymPy y mpmath', 'cálculo exacto (BSD)'], ['Pyodide', 'Python dentro del navegador (MPL 2.0)'], ['bge-m3, de BAAI', 'de ahí se aprendió el significado de las palabras (MIT)'], ['Wikipedia, Wikcionario y Wikimedia Commons', 'artículos, palabras e imágenes (CC BY-SA 4.0 y otras licencias libres)'], ['Wikidata', 'los datos sueltos: quién gobierna, poblaciones, equipos (CC0)'], ['Open-Meteo', 'el clima (CC BY 4.0)'], ['ExchangeRate-API y datos.gov.co', 'las monedas y la TRM'], ['Qwen3.5, de Alibaba', 'la IA opcional (Apache 2.0)'], ['Transformers.js y ONNX Runtime', 'para correrla en el navegador (Apache 2.0 y MIT)'], ['Tesseract', 'leer las letras de una imagen (Apache 2.0)'], ['PDF.js, de Mozilla', 'leer PDF (Apache 2.0)'], ['jsQR y qrcode-generator', 'leer y crear códigos QR (Apache 2.0 y MIT)'], ['Archivo, de Omnibus-Type', 'la letra (OFL)']].forEach(([a, b]) => { const x = nodo('li'); x.append(nodo('b', '', a), ': ' + b); c.append(x); });
+    const c = nodo('ul'); [['SymPy y mpmath', 'cálculo exacto (BSD)'], ['Pyodide', 'Python dentro del navegador (MPL 2.0)'], ['bge-m3, de BAAI', 'de ahí se aprendió el significado de las palabras (MIT)'], ['Wikipedia, Wikcionario y Wikimedia Commons', 'artículos, palabras e imágenes (CC BY-SA 4.0 y otras licencias libres)'], ['Wikidata', 'los datos sueltos: quién gobierna, poblaciones, equipos (CC0)'], ['Open-Meteo', 'el clima (CC BY 4.0)'], ['ExchangeRate-API y datos.gov.co', 'las monedas y la TRM'], ['Qwen3.5, de Alibaba', 'la IA opcional (Apache 2.0)'], ['Transformers.js y ONNX Runtime', 'para correrla en el navegador (Apache 2.0 y MIT)'], ['Supertonic 3, de Supertone', 'las voces Cercano y Hondo, que son artificiales (OpenRAIL-M)'], ['Whisper, de OpenAI', 'pasar la voz a texto, en la nube (MIT)'], ['Tesseract', 'leer las letras de una imagen (Apache 2.0)'], ['PDF.js, de Mozilla', 'leer PDF (Apache 2.0)'], ['jsQR y qrcode-generator', 'leer y crear códigos QR (Apache 2.0 y MIT)'], ['Archivo, de Omnibus-Type', 'la letra (OFL)']].forEach(([a, b]) => { const x = nodo('li'); x.append(nodo('b', '', a), ': ' + b); c.append(x); });
     const p = nodo('p'); p.append(enlace('Licencias completas', 'licencias.txt')); if (Cuenta.hay) p.append(' · ', enlace('Política de datos', 'privacidad.html')); d.append(c, p); return d;
   }
 };
@@ -327,7 +330,7 @@ function lateral() {
 const verEstado = () => { $('vel').textContent = Cerebro.estado !== 'Listo' ? Cerebro.estado : IA.activa ? 'IA encendida' : IA.usa ? 'Preparando la IA…' : 'Listo, en tu navegador'; };
 Cerebro.alCambiar = verEstado; IA.alCambiar = () => { verEstado(); document.querySelector('[data-v=cerebro]').hidden = !IA.hay; if (vistaActual === 'cerebro') PAG.cerebro.pinta?.(); };
 async function refrescar() { E = await pedir('estado'); lateral(); }
-function nuevo() { if (corte) corte.abort(); pagina++; id = null; ir('chat'); inicio(); $('buscar').value = ''; lateral(); $('texto').focus(); }
+function nuevo() { if (corte) corte.abort(); Voz.parar(); pagina++; id = null; ir('chat'); inicio(); $('buscar').value = ''; lateral(); $('texto').focus(); }
 function modos() { $('red').setAttribute('aria-pressed', red); cofre.poner('red', red ? null : '0'); }
 
 // ---------- paleta: Ctrl+K ----------
@@ -351,7 +354,7 @@ function alto() { const t = $('texto'); t.style.height = 'auto'; t.style.height 
 
 // ---------- enchufes ----------
 document.querySelectorAll('[data-v]').forEach(b => { b.prepend(icono(b.dataset.v)); b.title = TITULOS[b.dataset.v]; b.onclick = () => ir(b.dataset.v); });
-for (const [k, i] of Object.entries({ nuevo: 'mas', irA: 'lupa', menu: 'menu', plegar: 'plegar', red: 'red', alFinal: 'baja', adjuntar: 'clip' })) $(k).prepend(icono(i));
+for (const [k, i] of Object.entries({ nuevo: 'mas', irA: 'lupa', menu: 'menu', plegar: 'plegar', red: 'red', alFinal: 'baja', adjuntar: 'clip', mic: 'mic' })) $(k).prepend(icono(i));
 $('enviar').append(icono('sube', 'sube'), icono('alto', 'alto'));
 $('nuevo').onclick = $('casa').onclick = nuevo; $('nuevo').title = 'Nueva conversación'; $('irA').onclick = paleta; $('menu').onclick = () => $('lado').classList.toggle('ver'); $('velo').onclick = () => $('lado').classList.remove('ver');
 const verPlegar = () => { const p = raiz.classList.contains('plegado'), n = p ? 'Abrir el menú' : 'Recoger el menú'; $('plegar').title = n; $('plegar').setAttribute('aria-label', n); }; $('plegar').onclick = () => { raiz.classList.toggle('plegado'); cofre.poner('plegado', raiz.classList.contains('plegado') ? '1' : '0'); verPlegar(); aguja(vistaActual); };
