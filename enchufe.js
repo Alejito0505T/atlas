@@ -101,13 +101,59 @@ const NECESITA = { codigo: 'Escribir código a tu medida', escribir: 'Escribir t
 // responde un mensaje. Va avisando con recibir({paso | texto | quita, pon | opciones | fuentes})
 const FACIL = /^(?:expl[ií]ca(?:me)?lo|dilo|d[ií]melo) (?:de forma |de manera )?(?:m[aá]s )?(?:f[aá]cil|sencill[oa]|simple)\W*$/i;
 const PIDE_QR = /^\W*(?:cr[eé]a\w*|haz\w*|gen[eé]ra\w*|quiero|necesito|dame)?\s*(?:me\s+)?(?:un\s+|el\s+)?(?:c[oó]digo\s+)?qr\s+(?:de|para|con|que diga|que abra|a|:)\s*(?:el enlace |la p[aá]gina |el texto )?[«"“]?(.{2,900}?)[»"”]?\s*$/i;
-async function conversar({ id, texto, red, adjunto }, recibir, senal) {
-  const c = id ? Chats.abrir(id) : { id: nuevoId(), titulo: '', mensajes: [] }, corta = () => { if (senal.aborted) throw new DOMException('', 'AbortError'); };
-  recibir({ id: c.id, lugar: c.mensajes.length }); if (Cerebro.estado !== 'Listo') recibir({ paso: 'Despertando. La primera vez descarga unos 11 MB' });
-  let r = null; const pq = !adjunto && !c.delicado && PIDE_QR.exec(texto);
-  if (pq) { r = { texto: `Este código QR ${/^(?:https?:\/\/|www\.)/i.test(pq[1]) ? 'abre' : 'dice'} \`${pq[1].replace(/`/g, '')}\`.\n\nNo caduca y no pasa por ningún sitio: lo dibujé aquí mismo. Pruébalo con otro celular antes de imprimirlo.` }; try { r.imagen = await crearQR(pq[1]); } catch (e) { r = { texto: 'No pude crear ese código. Prueba con un texto más corto.' }; } }
-  else if (adjunto || !c.delicado && c.mensajes.some(m => m.archivo)) r = await Adjuntos.responder(c, texto, adjunto, recibir, senal); corta();
-  r ||= await Cerebro.pedir('pensar', texto, { mensajes: c.mensajes.slice(-8).map(({ imagen, adjunto, archivo, ...m }) => m), delicado: c.delicado || 0 }); corta(); if (r.tapa) recibir({ tapa: r.tapa }); if (r.paso) recibir({ paso: r.paso });
+// lo que se arma con uno o dos articulos: un quiz, una linea de tiempo o una comparacion
+const ARTICULO = {
+  async quiz_de(r, senal, avisa) {
+    avisa(`Buscando «${r.consulta}» en Wikipedia`); let a = null; try { a = await Wiki.hallar(r.consulta, r.consulta, senal, avisa); } catch (e) { if (senal.aborted) throw e; }
+    if (a) avisa((r.tarjetas ? 'Haciendo tarjetas con: ' : 'Armando el quiz con: ') + a.titulo); const x = a && await Cerebro.pedir('quiz_de', r.tema, a.titulo, a.parrafos.slice(0, 200), r.cuantas || 5, r.tarjetas || 0);
+    return x?.texto ? { ...x, fuentes: [{ titulo: 'Wikipedia · ' + a.titulo, url: a.url }] } : { texto: r.sin_ia, opciones: r.opciones };
+  },
+  async cronologia(r, senal, avisa) {
+    avisa(`Buscando «${r.consulta}» en Wikipedia`); let a = null; try { a = await Wiki.hallar(r.consulta, r.consulta, senal, avisa); } catch (e) { if (senal.aborted) throw e; }
+    if (a) avisa('Sacando las fechas de: ' + a.titulo); const x = a && await Cerebro.pedir('cronologia', a.titulo, a.parrafos.slice(0, 200)), f = a ? [{ titulo: 'Wikipedia · ' + a.titulo, url: a.url }] : [];
+    return x?.texto ? { texto: x.texto, fuentes: f, imagen: a.imagen, opciones: [['', 'quiz de ' + a.titulo]] } : r.leccion ? { texto: r.leccion } : { texto: a ? `El artículo de **${a.titulo}** no trae suficientes fechas para una línea de tiempo.` : `No encontré un artículo claro sobre **${r.tema}**. Prueba con el nombre exacto.`, fuentes: f, opciones: a && [['', 'háblame de ' + a.titulo]] };
+  },
+  async comparar(r, senal, avisa) {
+    const N = [r.a, r.b], A = []; for (const n of N) { avisa(`Buscando «${n}» en Wikipedia`); try { A.push(await Wiki.hallar(n, n, senal, avisa, r.paises ? n[0].toUpperCase() + n.slice(1) : undefined)); } catch (e) { if (senal.aborted) throw e; A.push(null); } }
+    const falta = N.filter((n, i) => !A[i]); if (falta.length) return { texto: `No encontré un artículo claro sobre **${falta.join('** ni sobre **')}**, así que no puedo comparar sin inventar. Prueba con el nombre completo.` };
+    let D = null; if (r.paises) { avisa('Mirando los datos en Wikidata'); const Q = [['Población', 'poblacion'], ['Superficie', 'area'], ['Moneda', 'moneda'], ['Idioma oficial', 'idioma']];
+      const uno = async a => { const R = []; for (const [, k] of Q) { let v = ''; try { const h = await Sitios.hecho(k, a, senal, avisa), m = [...(h.texto || '').matchAll(/\*\*(.+?)\*\*( \(\d{4}\))?/g)].at(-1); v = m ? m[1] + (m[2] || '') : ''; } catch (e) { if (senal.aborted) throw e; } R.push(v); } return R; }, [x, y] = await Promise.all(A.map(uno));
+      D = [...(r.capitales ? [['Capital', ...r.capitales]] : []), ...Q.map(([q], i) => [q, x[i], y[i]]).filter(f => f[1] || f[2])]; }
+    const x = await Cerebro.pedir('comparar', ...A.map(a => [a.titulo, a.parrafos.slice(0, 3)]), D);
+    return { texto: x.texto + `\n\n*Texto de Wikipedia, licencia CC BY-SA 4.0.${D ? ' Los datos de la tabla son de Wikidata (CC0).' : ''}*`, fuentes: A.map(a => ({ titulo: 'Wikipedia · ' + a.titulo, url: a.url })), opciones: A.map(a => ['', 'háblame de ' + a.titulo]) };
+  },
+};
+// lo que la persona tiene encendido, y sus propias habilidades
+const misHabilidades = () => { const h = guardado.leer('mias', []); return Array.isArray(h) ? h.filter(x => x && typeof x === 'object').slice(0, 40) : []; };
+const contexto = (c, mas) => ({ mensajes: c.mensajes.slice(-8).map(({ imagen, adjunto, archivo, ...m }) => m), delicado: c.delicado || 0, apagados: [].concat(guardado.leer('apagados', [])).filter(x => typeof x === 'string'), mias: misHabilidades(), ia: +!!IA.lista, ...mas });
+async function qrDe(texto) {
+  const m = PIDE_QR.exec(texto); if (!m) return null;
+  try { return { imagen: await crearQR(m[1]), texto: `Este código QR ${/^(?:https?:\/\/|www\.)/i.test(m[1]) ? 'abre' : 'dice'} \`${m[1].replace(/`/g, '')}\`.\n\nNo caduca y no pasa por ningún sitio: lo dibujé aquí mismo. Pruébalo con otro celular antes de imprimirlo.` }; } catch (e) { return { texto: 'No pude crear ese código. Prueba con un texto más corto.' }; }
+}
+// un pedido con varias partes: cada una se resuelve por separado, con las mismas reglas, y al final se juntan
+async function porPasos(c, texto, red, r, recibir, senal) {
+  const n = r.pasos.length, t = { mensajes: c.mensajes.slice(-6).map(m => ({ ...m, ejercicio: undefined })), delicado: 0 }, S = { r: {}, dicho: '', fuentes: [], opciones: null, guarda: {}, usoIA: true, imagen: null }, sobran = [...r.sobran || []], notas = new Set();
+  const di = x => { S.dicho += x; recibir({ texto: x }); }, limpio = x => x.replace(/[*#`_|<>[\]$\n]/g, ' ').replace(/\s+/g, ' ').trim(), rec = d => { if (d.quita) S.dicho = S.dicho.replace(d.quita, () => d.pon); if (d.texto) S.dicho += d.texto; if (d.texto || d.quita || d.paso) recibir(d); };
+  if (r.ajena) di(`*Habilidad «${limpio(r.nombre)}», escrita por otra persona.*\n\n`); recibir({ paso: r.nombre ? `Habilidad: ${limpio(r.nombre)}` : `Son ${n} pedidos. Voy uno por uno` });
+  for (const [i, p] of r.pasos.entries()) {
+    if (senal.aborted) throw new DOMException('', 'AbortError'); let x, q = p;
+    try { const k = await qrDe(p) || await Cerebro.pedir('pensar', p, contexto(t, { dentro: 1, estilo: r.estilo || '' })); if (k.tapa) { S.r.tapa = (S.r.tapa || texto).replace(p, () => k.tapa); if (S.r.tapa.includes(p)) S.r.tapa = '•••'; q = k.tapa; }
+      if (k.delicado) { S.r.delicado = 1; S.guarda.delicado = 1; S.guarda.animo = k.animo; recibir({ quita: S.dicho, pon: '' }); S.dicho = ''; di(k.texto); S.opciones = k.opciones || null; S.fuentes = []; S.imagen = null; return S; }      // si una parte habla de una crisis, eso es lo unico que importa
+      if (n > 1) di(`${S.dicho ? '\n\n' : ''}### ${i + 1}. ${limpio(q)[0]?.toUpperCase() || ''}${limpio(q).slice(1, 90)}\n\n`); if (k.paso) recibir({ paso: k.paso });
+      x = await resolver(t, p, red, k, rec, senal); }
+    catch (e) { if (e.name === 'AbortError' || senal.aborted) throw e; di(`No pude con esta parte. ${e.message}`); continue; }
+    const cola = /\n\n\*([^*\n]*CC BY-SA 4\.0[^*\n]*)\*\s*$/.exec(x.dicho); if (n > 1 && cola && !x.usoIA) { notas.add(cola[1]); x.dicho = x.dicho.slice(0, cola.index); } if (!x.usoIA) di(n > 1 ? x.dicho.replace(/^#{1,3} /gm, '#### ') : x.dicho);
+    for (const f of x.fuentes) if (!S.fuentes.some(g => g.url === f.url)) S.fuentes.push(f); S.imagen ||= x.imagen; if (x.r.reloj) S.r.reloj = x.r.reloj; S.guarda.tema = x.guarda.tema || S.guarda.tema;
+    t.mensajes.push({ de: 'tu', texto: p }, { de: 'atlas', texto: x.dicho, tema: x.guarda.tema, mate: x.guarda.mate });
+    if (x.guarda.ejercicio) { S.guarda.ejercicio = x.guarda.ejercicio; S.guarda.libro = x.guarda.libro; S.opciones = x.opciones; sobran.unshift(...r.pasos.slice(i + 1)); break; }      // un juego o un quiz espera tu respuesta: lo demas queda para despues
+    if (n === 1 || i === n - 1) S.opciones = x.opciones; S.guarda.mate = x.guarda.mate;
+  }
+  if (notas.size) di('\n\n' + [...notas].map(x => `*${x}*`).join('\n')); if (sobran.length) { const l = sobran.map(x => `«${limpio(x).slice(0, 80)}»`).join(', '); if (S.guarda.ejercicio) di(`\n\n*Cuando termines, pídeme lo que falta: ${l}.*`); else { di(`\n\nHice ${n === 1 ? 'el primero' : `los primeros ${n}`}. Falta: ${l}.`); S.opciones = sobran.slice(0, 4).map(x => ['', x]); } }
+  return S;
+}
+// de lo que respondio el cerebro a un texto listo: con lo que ya sabe, con los sitios de consulta o con la IA
+async function resolver(c, texto, red, r, recibir, senal) {
+  const corta = () => { if (senal.aborted) throw new DOMException('', 'AbortError'); };
   let dicho = r.texto, fuentes = [], opciones = r.opciones || null, guarda = { ...r }, usoIA = !!r.dicha, imagen = r.imagen || null; const antes = c.mensajes.at(-1);
   if (IA.lista && !c.delicado && antes?.de === 'atlas' && FACIL.test(texto.trim())) { r.texto = dicho = undefined; Object.assign(r, { clase: 'facil', completa: texto, sin_red: 1, sistema: r.sistema || 'Eres Atlas. Explicas en español sencillo, de «tú».', tema: antes.tema }); guarda = {}; }
   if (dicho == null) {
@@ -117,6 +163,10 @@ async function conversar({ id, texto, red, adjunto }, recibir, senal) {
       else { recibir({ paso: r.clase === 'mundo' ? 'Consultando datos en vivo' : `Buscando «${r.palabra}» en el Wikcionario` });
         try { const x = r.clase === 'mundo' ? await Sitios.mundo(r.completa, senal) : await Sitios.palabra(r, senal); dicho = x ? x.texto + (r.clase === 'palabra' ? '\n\n*Del Wikcionario, licencia CC BY-SA 4.0.*' : '') : `No encontré **${r.palabra}** en el diccionario. Revisa cómo está escrita.`; fuentes = r.clase === 'palabra' ? x ? [{ titulo: 'Wikcionario · ' + x.titulo, url: 'https://es.wiktionary.org/wiki/' + encodeURIComponent(x.titulo) }] : [] : x.fuentes; }
         catch (x) { corta(); dicho = 'No pude consultar ese dato ahora. Revisa tu Internet y prueba otra vez en un momento.'; } corta(); }
+    }
+    if (dicho == null && ARTICULO[r.clase]) {
+      if (!red) dicho = r.leccion || r.sin_ia && r.tarjetas && r.sin_ia || `Para eso leo artículos de Wikipedia, y tienes Internet apagada en Atlas. Enciéndela abajo, en **Internet**, y vuelve a preguntar.`;
+      else { const x = await ARTICULO[r.clase](r, senal, t => recibir({ paso: t })); corta(); dicho = x.texto; fuentes = x.fuentes || []; imagen = x.imagen || null; opciones = x.opciones || null; guarda = { tema: r.tema || r.a || '', ejercicio: x.ejercicio, delicado: c.delicado }; return { r, dicho, fuentes, opciones, guarda, usoIA, imagen }; }
     }
     if (dicho == null) {
     if (red && r.consulta && !r.sin_red) { recibir({ paso: `Buscando «${r.consulta}» en Wikipedia` }); try { art = await Wiki.hallar(r.consulta, r.completa, senal, t => recibir({ paso: t }), r.titulo_fijo); } catch (e) { corta(); recibir({ paso: 'No pude llegar a Wikipedia' }); } corta(); if (art) recibir({ paso: 'Leyendo: ' + art.titulo }); }
@@ -152,6 +202,16 @@ async function conversar({ id, texto, red, adjunto }, recibir, senal) {
     }
     guarda = { tema: art?.titulo || r.tema || '', delicado: c.delicado, imagen, animo: r.animo };
   }
+  return { r, dicho, fuentes, opciones, guarda, usoIA, imagen };
+}
+async function conversar({ id, texto, red, adjunto }, recibir, senal) {
+  const c = id ? Chats.abrir(id) : { id: nuevoId(), titulo: '', mensajes: [] }, corta = () => { if (senal.aborted) throw new DOMException('', 'AbortError'); };
+  recibir({ id: c.id, lugar: c.mensajes.length }); if (Cerebro.estado !== 'Listo') recibir({ paso: 'Despertando. La primera vez descarga unos 11 MB' });
+  let r = !adjunto && !c.delicado && await qrDe(texto) || null;
+  if (r) corta();
+  else if (adjunto || !c.delicado && c.mensajes.some(m => m.archivo)) r = await Adjuntos.responder(c, texto, adjunto, recibir, senal); corta();
+  r ||= await Cerebro.pedir('pensar', texto, contexto(c)); corta(); if (r.tapa) recibir({ tapa: r.tapa }); if (r.paso) recibir({ paso: r.paso });
+  const S = r.clase === 'pasos' ? await porPasos(c, texto, red, r, recibir, senal) : await resolver(c, texto, red, r, recibir, senal), { dicho, fuentes, opciones, guarda, usoIA, imagen } = S; corta(); r = S.r; if (r.tapa) recibir({ tapa: r.tapa }); if (r.reloj) recibir({ reloj: r.reloj });
   if (!usoIA) recibir({ texto: dicho }); if (opciones?.length) recibir({ opciones }); if (fuentes.length) recibir({ fuentes }); if (imagen) recibir({ imagen });
   const mio = r.tapa || texto; if (!c.titulo) c.titulo = (mio || adjunto?.nombre || '').replace(/\s+/g, ' ').slice(0, 60); if (r.delicado) c.delicado = 1;
   c.mensajes.push({ de: 'tu', texto: mio, entera: r.entera, adjunto: adjunto ? { nombre: adjunto.nombre, tipo: adjunto.tipo, mini: adjunto.mini, clave: adjunto.clave } : undefined }, { de: 'atlas', texto: dicho, archivo: r.archivo, fuentes, imagen: imagen || undefined, animo: guarda.animo, opciones: opciones || undefined, ejercicio: guarda.ejercicio, mate: guarda.mate, tema: guarda.tema, libro: guarda.libro, delicado: guarda.delicado }); Chats.guardar(c);
