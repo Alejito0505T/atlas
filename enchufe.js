@@ -216,7 +216,7 @@ async function conversar({ id, texto, red, adjunto }, recibir, senal) {
   const S = r.clase === 'pasos' ? await porPasos(c, texto, red, r, recibir, senal) : await resolver(c, texto, red, r, recibir, senal), { dicho, fuentes, opciones, guarda, usoIA, imagen } = S; corta(); r = S.r; if (r.tapa) recibir({ tapa: r.tapa }); if (r.reloj) recibir({ reloj: r.reloj });
   if (!usoIA) recibir({ texto: dicho }); if (opciones?.length) recibir({ opciones }); if (fuentes.length) recibir({ fuentes }); if (imagen) recibir({ imagen });
   const mio = r.tapa || texto; if (!c.titulo) c.titulo = (mio || adjunto?.nombre || '').replace(/\s+/g, ' ').slice(0, 60); if (r.delicado) c.delicado = 1;
-  c.mensajes.push({ de: 'tu', texto: mio, entera: r.entera, adjunto: adjunto ? { nombre: adjunto.nombre, tipo: adjunto.tipo, mini: adjunto.mini, clave: adjunto.clave } : undefined }, { de: 'atlas', texto: dicho, archivo: r.archivo, fuentes, imagen: imagen || undefined, animo: guarda.animo, opciones: opciones || undefined, ejercicio: guarda.ejercicio, mate: guarda.mate, tema: guarda.tema, libro: guarda.libro, delicado: guarda.delicado }); Chats.guardar(c);
+  c.mensajes.push({ de: 'tu', texto: mio, entera: r.entera, adjunto: adjunto ? { nombre: adjunto.nombre, tipo: adjunto.tipo, mini: adjunto.mini, clave: adjunto.clave } : undefined }, { de: 'atlas', texto: dicho, archivo: r.archivo, fuentes, imagen: imagen || undefined, animo: guarda.animo, opciones: opciones || undefined, ejercicio: guarda.ejercicio, mate: guarda.mate, tema: guarda.tema, libro: guarda.libro, delicado: guarda.delicado }); Chats.guardar(c); if (!r.tapa && !adjunto) Cuenta.pregunta(texto, c);
 }
 // prueba un programa de Python en un hilo que se bota al terminar
 function probarPython(cod, sal) {
