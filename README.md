@@ -4,7 +4,7 @@
 
 Un profesor gratuito que corre entero en tu navegador: lecciones, matemáticas paso a paso, quices, tarjetas, juegos y Wikipedia. Lo creó Alejandro, en Colombia.
 
-- **Sin cuentas, sin anuncios y sin rastreo.** No hay servidor: lo que escribes queda en tu navegador.
+- **Sin cuentas, sin anuncios y sin rastreo.** Tus conversaciones se guardan solo en tu navegador. Si aceptas la IA en la nube, lo que le escribes para conversar o redactar pasa por Cloudflare, que dice no guardarlo ni entrenar con ello. Puedes apagarla cuando quieras.
 - **Lee lo que adjuntas:** fotos, capturas, códigos QR, PDF, Word, PowerPoint, Excel, CSV y texto. Todo se lee en tu equipo: el archivo no se envía ni se guarda. La primera vez descarga el lector: entre 2 y 6 MB, según lo que adjuntes. Puede leer mal una foto borrosa o inclinada.
 - **Herramientas:** crea códigos QR, avisa si una foto trae la ubicación y te da una copia sin ella, y tiene atajos con `/`.
 - **Habilidades y plugins:** cuentas del día a día, taller de palabras, estudio, planes, azar, trámites y pedidos de varios pasos. Cada plugin se enciende o se apaga, y puedes crear los tuyos y compartirlos. Son solo texto: no ejecutan código ni abren enlaces.

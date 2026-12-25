@@ -126,7 +126,7 @@ const ARTICULO = {
 };
 // lo que la persona tiene encendido, y sus propias habilidades
 const misHabilidades = () => { const h = guardado.leer('mias', []); return Array.isArray(h) ? h.filter(x => x && typeof x === 'object').slice(0, 40) : []; };
-const contexto = (c, mas) => ({ mensajes: c.mensajes.slice(-8).map(({ imagen, adjunto, archivo, ...m }) => m), delicado: c.delicado || 0, apagados: [].concat(guardado.leer('apagados', [])).filter(x => typeof x === 'string'), mias: misHabilidades(), ia: +!!IA.lista, ...mas });
+const contexto = (c, mas) => ({ mensajes: c.mensajes.slice(-8).map(({ imagen, adjunto, archivo, ...m }) => m), delicado: c.delicado || 0, apagados: [].concat(guardado.leer('apagados', [])).filter(x => typeof x === 'string'), mias: misHabilidades(), ia: +!!(IA.lista || Nube.puede), ...mas });
 async function qrDe(texto) {
   const m = PIDE_QR.exec(texto); if (!m) return null;
   try { return { imagen: await crearQR(m[1]), texto: `Este código QR ${/^(?:https?:\/\/|www\.)/i.test(m[1]) ? 'abre' : 'dice'} \`${m[1].replace(/`/g, '')}\`.\n\nNo caduca y no pasa por ningún sitio: lo dibujé aquí mismo. Pruébalo con otro celular antes de imprimirlo.` }; } catch (e) { return { texto: 'No pude crear ese código. Prueba con un texto más corto.' }; }
@@ -156,9 +156,9 @@ async function porPasos(c, texto, red, r, recibir, senal) {
 async function resolver(c, texto, red, r, recibir, senal) {
   const corta = () => { if (senal.aborted) throw new DOMException('', 'AbortError'); };
   let dicho = r.texto, fuentes = [], opciones = r.opciones || null, guarda = { ...r }, usoIA = !!r.dicha, imagen = r.imagen || null; const antes = c.mensajes.at(-1);
-  if (IA.lista && !c.delicado && antes?.de === 'atlas' && FACIL.test(texto.trim())) { r.texto = dicho = undefined; Object.assign(r, { clase: 'facil', completa: texto, sin_red: 1, sistema: r.sistema || 'Eres Atlas. Explicas en español sencillo, de «tú».', tema: antes.tema }); guarda = {}; }
+  if ((IA.lista || red && Nube.puede) && !c.delicado && antes?.de === 'atlas' && FACIL.test(texto.trim())) { r.texto = dicho = undefined; Object.assign(r, { clase: 'facil', completa: texto, sin_red: 1, sistema: r.sistema || 'Eres Atlas. Explicas en español sencillo, de «tú».', tema: antes.tema }); guarda = {}; }
   if (dicho == null) {
-    let art = null, mat = '', sueltos = [], nota = '';
+    let art = null, mat = '', sueltos = [], nota = '', deNube = null;
     if (r.clase === 'mundo' || r.clase === 'palabra') {
       if (!red) dicho = `Para eso necesito Internet, y la tienes apagada en Atlas. Enciéndela abajo, en **Internet**, y vuelve a preguntar.`;
       else { recibir({ paso: r.clase === 'mundo' ? 'Consultando datos en vivo' : `Buscando «${r.palabra}» en el Wikcionario` });
@@ -188,6 +188,7 @@ async function resolver(c, texto, red, r, recibir, senal) {
       const l = await Cerebro.pedir('limpiar', dicho, mat, r.completa, r.largo || 'normal'); if (l.texto !== dicho) { recibir({ quita: dicho, pon: l.texto }); dicho = l.texto; } if (l.quitadas) recibir({ paso: `Quité ${l.quitadas === 1 ? 'una frase' : l.quitadas + ' frases'} con datos sin comprobar` });
       if (r.privado) { const nota = '\n\n*Lo escribió una IA pequeña y puede equivocarse. Si es de salud, legal o de dinero, confírmalo con un profesional.*'; dicho += nota; recibir({ texto: nota }); }
     } else if (r.respaldo || r.sin_ia) dicho = r.respaldo || r.sin_ia;
+    else if (red && !art && !r.leccion && !c.delicado && (deNube = await Nube.responder(c, texto, r, antes, recibir, senal))) { corta(); dicho = deNube.texto || deNube.falta; usoIA = !!deNube.texto; opciones = null; }
     else if (art) {
       let x = await Cerebro.pedir('contar', r.completa, art.titulo, art.parrafos.slice(0, 160), r.largo === 'corto');
       if (!x.hallo && r.consulta2) { try { recibir({ paso: `Buscando «${r.consulta2}»` }); const b = await Wiki.hallar(r.consulta2, r.completa, senal, t => recibir({ paso: t })); if (b && b.titulo !== art.titulo) { const y = await Cerebro.pedir('contar', r.completa, b.titulo, b.parrafos.slice(0, 160), r.largo === 'corto'); if (y.hallo) { x = y; art = b; imagen = b.imagen; fuentes = [{ titulo: 'Wikipedia · ' + b.titulo, url: b.url }]; } } } catch (e) { corta(); } }
@@ -199,7 +200,7 @@ async function resolver(c, texto, red, r, recibir, senal) {
       if (!opciones?.length) opciones = [['', '¿Qué puedes hacer?'], ['', 'quiz de cultura general'], ['', 'ponme ejercicios de álgebra']]; else if (!que) dicho += '\n\n¿Te refieres a una de estas?';
     }
     }
-    if (art) opciones = IA.lista ? [['', 'Explícamelo más fácil']] : null;
+    if (art) opciones = IA.lista || red && Nube.puede ? [['', 'Explícamelo más fácil']] : null;
     }
     guarda = { tema: art?.titulo || r.tema || '', delicado: c.delicado, imagen, animo: r.animo };
   }
