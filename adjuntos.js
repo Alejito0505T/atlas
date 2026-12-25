@@ -29,8 +29,15 @@ const Adjuntos = {
       w.onmessage = ({ data: d }) => { if (d.paso) avisa(d.paso); if (d.error) falla(d.error); if (d.fin) fin(ok, d.fin); }; w.postMessage(a.tipo === 'pdf' ? { pdf: a.archivo } : { imagen: a.archivo });
     });
   },
+  // ojos livianos, incluidos en la pagina: que objetos, animales o comida hay. Si no se puede, null: se sigue con el texto de la foto
+  ve: null, descansa: 0,
+  async mirar(a, senal) {
+    if (a.visto !== undefined) return a.visto; const c = await this.lienzo(a.archivo, 640), f = c.getContext('2d').getImageData(0, 0, c.width, c.height); clearTimeout(this.descansa); const w = this.ve ||= hilo('ojos.js');
+    const r = await new Promise(ok => { const t = setTimeout(() => ok(null), 45000); senal?.addEventListener('abort', () => ok(null), { once: true }); w.onerror = e => { e.preventDefault?.(); ok(null); }; w.onmessage = ({ data: d }) => { clearTimeout(t); ok(d.fin || null); }; w.postMessage(f); });
+    if (!r) { w.terminate(); this.ve = null; } else { a.visto = r; this.descansa = setTimeout(() => { this.ve?.terminate(); this.ve = null; }, 90000); } return r;      // pasado un rato se cierran, para no gastar memoria del celular
+  },
   async datos(a, avisa, senal) {
-    if (a.tipo === 'imagen') return { tipo: 'imagen', nombre: a.nombre, lugar: !!a.lugar, ...await this.leer(a, avisa, senal) };
+    if (a.tipo === 'imagen') { avisa('Mirando la foto'); const ojos = await this.mirar(a, senal).catch(() => null); if (senal?.aborted) throw new DOMException('', 'AbortError'); return { tipo: 'imagen', nombre: a.nombre, lugar: !!a.lugar, ojos, ...await this.leer(a, avisa, senal) }; }
     if (a.tipo === 'pdf') { const p = await this.leer(a, avisa, senal); return { nombre: a.nombre, paginas: p.paginas, total: p.total }; }
     avisa('Abriendo ' + a.nombre); const b = new Uint8Array(await a.archivo.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return { nombre: a.nombre, datos: btoa(s) };
   },

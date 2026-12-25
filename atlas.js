@@ -272,7 +272,7 @@ const campo = (ejemplo, nombre) => { const e = nodo('input'); e.type = 'text'; e
 const enlace = (t, u) => { const a = nodo('a', '', t); a.href = u; if (/^https:/.test(u)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; };
 const PAG = {
   cerebro() {
-    const d = base('Inteligencia artificial', 'Con ella Atlas conversa, redacta y escribe código. Es opcional: se descarga una vez y después corre en tu tarjeta de video. Lo que escribes no se envía a nadie.'), z = nodo('div'); d.append(z);
+    const d = base('Inteligencia artificial', 'Con ella Atlas conversa, redacta y escribe código. No la necesitas para usar Atlas: es un extra para computadores con buena tarjeta de video. Se descarga una vez y lo que escribes no se envía a nadie.'), z = nodo('div'); d.append(z);
     const pinta = () => {
       if (!z.isConnected && z.children.length) return; z.replaceChildren(); if (!IA.hay) { z.append(nodo('p', 'vacio', (IA.porque || 'Mirando tu equipo…') + (IA.porque ? ' Lo demás funciona igual: lecciones, matemáticas, quices y Wikipedia.' : ''))); return; }
       const tengo = guardado.leer('ia.tengo', []), gb = n => (n / 1e9).toLocaleString('es-CO', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
@@ -323,7 +323,7 @@ function lateral() {
   $('chats').replaceChildren(...(l.length ? l : [nodo('div', 'trozo', 'Aquí quedan tus conversaciones.')]));
 }
 const verEstado = () => { $('vel').textContent = Cerebro.estado !== 'Listo' ? Cerebro.estado : IA.activa ? 'IA encendida' : IA.usa ? 'Preparando la IA…' : 'Listo, en tu navegador'; };
-Cerebro.alCambiar = verEstado; IA.alCambiar = () => { verEstado(); if (vistaActual === 'cerebro') PAG.cerebro.pinta?.(); };
+Cerebro.alCambiar = verEstado; IA.alCambiar = () => { verEstado(); document.querySelector('[data-v=cerebro]').hidden = !IA.hay; if (vistaActual === 'cerebro') PAG.cerebro.pinta?.(); };
 async function refrescar() { E = await pedir('estado'); lateral(); }
 function nuevo() { if (corte) corte.abort(); pagina++; id = null; ir('chat'); inicio(); $('buscar').value = ''; lateral(); $('texto').focus(); }
 function modos() { $('red').setAttribute('aria-pressed', red); cofre.poner('red', red ? null : '0'); }

@@ -1099,3 +1099,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+==============================================================================
+MEDIAPIPE TASKS VISION 1.5.0 (los ojos que reconocen objetos)
+Copyright The MediaPipe Authors. Codigo fuente: https://github.com/google-ai-edge/mediapipe
+Se quito el enlace al mapa de depuracion y se comprimio el programa. Los avisos de lo que incluye estan en ojos/NOTICE.txt.
+Modelos: EfficientDet-Lite2 y EfficientNet-Lite0, de Google, sin cambios.
+Licencia: Apache 2.0. El texto completo esta mas arriba, en la seccion de Transformers.js.

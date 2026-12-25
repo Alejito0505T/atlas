@@ -195,8 +195,8 @@ async function resolver(c, texto, red, r, recibir, senal) {
     }
     else if (r.leccion) dicho = `**${r.titulo[0].toUpperCase() + r.titulo.slice(1)}**\n\n${r.leccion}`;
     else {
-      const que = NECESITA[r.clase]; dicho = que ? `${que} ${IA.hay ? 'necesita la IA, que es opcional: se descarga una vez y corre en tu tarjeta de video, sin enviar nada.' : 'necesita la IA, y no puede correr aquí. ' + IA.porque}\n\nSin ella puedo explicar temas, resolver matemáticas paso a paso, buscar en Wikipedia y ponerte a practicar.` : r.privado ? 'No encontré una lección sobre eso. Como parece algo personal, **no lo busqué en Wikipedia**: así no sale de tu equipo.' : red ? 'No encontré nada claro sobre eso. Prueba con el nombre del tema, por ejemplo «fotosíntesis».' : 'No tengo una lección sobre eso, e Internet está apagada en Atlas. Enciéndela abajo si quieres que lo busque en Wikipedia.';
-      if (que && IA.hay) opciones = [['', 'Activar la IA']]; else if (!opciones?.length) opciones = [['', '¿Qué puedes hacer?'], ['', 'quiz de cultura general'], ['', 'ponme ejercicios de álgebra']]; else if (!que) dicho += '\n\n¿Te refieres a una de estas?';
+      const que = NECESITA[r.clase]; dicho = que ? `${que} todavía no me sale bien.\n\nLo que sí hago aquí mismo: explicar temas, resolver matemáticas paso a paso, buscar en Wikipedia, leer tus fotos y documentos, y ponerte a practicar.` : r.privado ? 'No encontré una lección sobre eso. Como parece algo personal, **no lo busqué en Wikipedia**: así no sale de tu equipo.' : red ? 'No encontré nada claro sobre eso. Prueba con el nombre del tema, por ejemplo «fotosíntesis».' : 'No tengo una lección sobre eso, e Internet está apagada en Atlas. Enciéndela abajo si quieres que lo busque en Wikipedia.';
+      if (!opciones?.length) opciones = [['', '¿Qué puedes hacer?'], ['', 'quiz de cultura general'], ['', 'ponme ejercicios de álgebra']]; else if (!que) dicho += '\n\n¿Te refieres a una de estas?';
     }
     }
     if (art) opciones = IA.lista ? [['', 'Explícamelo más fácil']] : null;

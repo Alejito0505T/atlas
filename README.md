@@ -9,6 +9,7 @@ Un profesor gratuito que corre entero en tu navegador: lecciones, matemáticas p
 - **Herramientas:** crea códigos QR, avisa si una foto trae la ubicación y te da una copia sin ella, y tiene atajos con `/`.
 - **Habilidades y plugins:** cuentas del día a día, taller de palabras, estudio, planes, azar, trámites y pedidos de varios pasos. Cada plugin se enciende o se apaga, y puedes crear los tuyos y compartirlos. Son solo texto: no ejecutan código ni abren enlaces.
 - **Conexiones:** este sitio y, solo cuando la pregunta lo pide, Wikipedia, Wikidata, Wikcionario, Wikimedia (imágenes), Open-Meteo (clima), datos.gov.co y ExchangeRate-API (monedas). Sale el tema, nunca la conversación, y se puede apagar. Hugging Face, únicamente si descargas la IA opcional.
+- **Ojos incluidos:** reconoce objetos, animales y comida en una foto con MediaPipe, sin tarjeta de video. La foto no sale del equipo.
 - **IA opcional:** Qwen3.5 2B corre en la tarjeta de video de tu computador (WebGPU). Pesa 1,6 GB y se equivoca a veces.
 
 Atlas puede equivocarse. Lo que dice de salud, leyes o dinero orienta, no reemplaza a un profesional.

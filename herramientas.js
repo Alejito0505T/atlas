@@ -22,10 +22,10 @@ function teclaBarra(e) {
 }
 const paginaHerramientas = () => {
   const d = base('Herramientas', 'Lo que Atlas sabe usar para responderte. No hay que elegirlas: las usa cuando hacen falta.'), z = nodo('div', 'cajon'); hoja.classList.add('ancho');
-  const di = t => () => { nuevo(); mandar(t); }, adj = () => { nuevo(); $('elegir').click(); }, ojos = IA.ojos && IA.hay;
+  const di = t => () => { nuevo(); mandar(t); }, adj = () => { nuevo(); $('elegir').click(); };
   for (const [ico, t, n, b, f] of [
     ['foto', 'Leer fotos y capturas', 'Saca el texto de una foto, resuelve los ejercicios que encuentre y revisa si una captura es una estafa.', 'Elegir una foto', adj],
-    ...(IA.ojos ? [['ojo', 'Ver qué hay en una foto', IA.hay ? 'Con la IA encendida, Atlas mira la imagen y te cuenta qué ve. Todo en tu equipo.' : 'Necesita la IA, que no puede correr en este equipo.', ojos ? 'Ver la IA' : '', () => ir('cerebro')]] : []),
+    ['ojo', 'Ver qué hay en una foto', 'Reconoce objetos, animales y comida, y los cuenta. Funciona en el celular, y la foto no sale de tu equipo.', 'Elegir una foto', adj],
     ['guias', 'Leer documentos', 'PDF, Word, PowerPoint y texto. Pide un resumen o pregunta algo: te muestra la frase y la página.', 'Elegir un archivo', adj],
     ['examen', 'Hacer cuentas con tablas', 'Excel y CSV. Totales, promedios, el mayor, por ciudad o por mes, y con gráfica.', 'Elegir una tabla', adj],
     ['matraz', 'Matemáticas exactas', 'Ecuaciones, derivadas, integrales y gráficas, con los pasos y la comprobación.', 'Probar', di('resuelve x^2 - 5x + 6 = 0')],
