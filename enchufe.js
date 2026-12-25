@@ -71,13 +71,14 @@ const Wiki = {
   // el articulo que mejor responde: {titulo, url, parrafos}
   async hallar(consulta, pregunta, senal, avisa, fijo) {
     if (fijo) { const a = await this.leer(fijo, senal, avisa); if (a?.parrafos.length) return a; }
+    for (const corta of new Set([consulta.trim().replace(/^(?:el|la|los|las) /, ''), consulta.trim()])) if (corta.length > 1 && corta.split(/\s+/).length < 7) { const a = await this.leer(corta, senal, avisa); if (a?.parrafos.length && !a.varios) return a; }      // el articulo que se llama asi manda: «delfines» es el animal, no un señor Delfin
     const P = (await this.traer({ generator: 'search', gsrsearch: consulta, gsrlimit: '8', prop: 'extracts|pageprops', ppprop: 'disambiguation', exintro: '1', explaintext: '1', exlimit: 'max', exchars: '700' }, senal, avisa)).filter(p => p.extract && !p.pageprops?.disambiguation && !/desambiguaci|puede referirse a:|puede hacer referencia a:/i.test(p.title + p.extract.slice(0, 160))).sort((a, b) => a.index - b.index);
     if (!P.length) return null; const N = await Cerebro.pedir('ordenar', pregunta, consulta, P.map(p => [p.title, p.extract])), k = P.map((p, i) => [N[i], p]).sort((a, b) => b[0] - a[0])[0]; if (k[0] < .2) return null;
     return this.leer(k[1].title, senal, avisa, k[1].extract);
   },
   async leer(titulo, senal, avisa, siNo = '') {
-    const [a] = await this.traer({ titles: titulo, redirects: '1', piprop: 'thumbnail|name', pilicense: 'free', pithumbsize: '480', prop: 'extracts|pageimages|pageprops', ppprop: 'wikibase_item', explaintext: '1', exsectionformat: 'plain' }, senal, avisa), t = (a?.extract || siNo).slice(0, 120000), n = a?.title || titulo, f = a?.thumbnail?.source?.split('?')[0]; if (!t) return null;
-    return { titulo: n, q: a?.pageprops?.wikibase_item || '', url: 'https://es.wikipedia.org/wiki/' + encodeURIComponent(n.replace(/ /g, '_')), imagen: FOTO.test(f || '') ? { src: f, alto: a.thumbnail.height, ancho: a.thumbnail.width, titulo: n, url: 'https://es.wikipedia.org/wiki/Archivo:' + encodeURIComponent(a.pageimage) } : null, parrafos: t.split('\n').map(x => x.trim()).filter(x => x.length > 60) };
+    const [a] = await this.traer({ titles: titulo, redirects: '1', piprop: 'thumbnail|name', pilicense: 'free', pithumbsize: '480', prop: 'extracts|pageimages|pageprops', ppprop: 'wikibase_item|disambiguation', explaintext: '1', exsectionformat: 'plain' }, senal, avisa), t = (a?.extract || siNo).slice(0, 120000), n = a?.title || titulo, f = a?.thumbnail?.source?.split('?')[0]; if (!t) return null;
+    return { titulo: n, varios: a?.pageprops?.disambiguation != null || /puede (?:referirse|hacer referencia) a:/i.test(t.slice(0, 200)), q: a?.pageprops?.wikibase_item || '', url: 'https://es.wikipedia.org/wiki/' + encodeURIComponent(n.replace(/ /g, '_')), imagen: FOTO.test(f || '') ? { src: f, alto: a.thumbnail.height, ancho: a.thumbnail.width, titulo: n, url: 'https://es.wikipedia.org/wiki/Archivo:' + encodeURIComponent(a.pageimage) } : null, parrafos: t.split('\n').map(x => x.trim()).filter(x => x.length > 60) };
   },
 };
 
@@ -110,17 +111,17 @@ const ARTICULO = {
   },
   async cronologia(r, senal, avisa) {
     avisa(`Buscando «${r.consulta}» en Wikipedia`); let a = null; try { a = await Wiki.hallar(r.consulta, r.consulta, senal, avisa); } catch (e) { if (senal.aborted) throw e; }
-    if (a) avisa('Sacando las fechas de: ' + a.titulo); const x = a && await Cerebro.pedir('cronologia', a.titulo, a.parrafos.slice(0, 200)), f = a ? [{ titulo: 'Wikipedia · ' + a.titulo, url: a.url }] : [];
-    return x?.texto ? { texto: x.texto, fuentes: f, imagen: a.imagen, opciones: [['', 'quiz de ' + a.titulo]] } : r.leccion ? { texto: r.leccion } : { texto: a ? `El artículo de **${a.titulo}** no trae suficientes fechas para una línea de tiempo.` : `No encontré un artículo claro sobre **${r.tema}**. Prueba con el nombre exacto.`, fuentes: f, opciones: a && [['', 'háblame de ' + a.titulo]] };
+    if (a) avisa('Sacando las fechas de: ' + a.titulo); const x = a && await Cerebro.pedir('cronologia', a.titulo, a.parrafos.slice(0, 200), r.tema), f = a ? [{ titulo: 'Wikipedia · ' + a.titulo, url: a.url }] : [];
+    return x?.texto ? { texto: x.texto, fuentes: f, imagen: a.imagen, opciones: [['', 'quiz de ' + r.tema]] } : r.leccion ? { texto: r.leccion } : { texto: a ? `El artículo de **${a.titulo}** no trae suficientes fechas para una línea de tiempo.` : `No encontré un artículo claro sobre **${r.tema}**. Prueba con el nombre exacto.`, fuentes: f, opciones: a && [['', 'háblame de ' + a.titulo]] };
   },
   async comparar(r, senal, avisa) {
-    const N = [r.a, r.b], A = []; for (const n of N) { avisa(`Buscando «${n}» en Wikipedia`); try { A.push(await Wiki.hallar(n, n, senal, avisa, r.paises ? n[0].toUpperCase() + n.slice(1) : undefined)); } catch (e) { if (senal.aborted) throw e; A.push(null); } }
+    const N = [r.a, r.b].map((n, i, L) => /^cristiano$/i.test(n) && /messi|neymar|mbapp|maradona|pel[eé]|futbol/i.test(L[1 - i]) ? 'Cristiano Ronaldo' : n), A = []; for (const n of N) { avisa(`Buscando «${n}» en Wikipedia`); try { A.push(await Wiki.hallar(n, n, senal, avisa, r.paises ? n[0].toUpperCase() + n.slice(1) : undefined)); } catch (e) { if (senal.aborted) throw e; A.push(null); } }
     const falta = N.filter((n, i) => !A[i]); if (falta.length) return { texto: `No encontré un artículo claro sobre **${falta.join('** ni sobre **')}**, así que no puedo comparar sin inventar. Prueba con el nombre completo.` };
     let D = null; if (r.paises) { avisa('Mirando los datos en Wikidata'); const Q = [['Población', 'poblacion'], ['Superficie', 'area'], ['Moneda', 'moneda'], ['Idioma oficial', 'idioma']];
       const uno = async a => { const R = []; for (const [, k] of Q) { let v = ''; try { const h = await Sitios.hecho(k, a, senal, avisa), m = [...(h.texto || '').matchAll(/\*\*(.+?)\*\*( \(\d{4}\))?/g)].at(-1); v = m ? m[1] + (m[2] || '') : ''; } catch (e) { if (senal.aborted) throw e; } R.push(v); } return R; }, [x, y] = await Promise.all(A.map(uno));
       D = [...(r.capitales ? [['Capital', ...r.capitales]] : []), ...Q.map(([q], i) => [q, x[i], y[i]]).filter(f => f[1] || f[2])]; }
-    const x = await Cerebro.pedir('comparar', ...A.map(a => [a.titulo, a.parrafos.slice(0, 3)]), D);
-    return { texto: x.texto + `\n\n*Texto de Wikipedia, licencia CC BY-SA 4.0.${D ? ' Los datos de la tabla son de Wikidata (CC0).' : ''}*`, fuentes: A.map(a => ({ titulo: 'Wikipedia · ' + a.titulo, url: a.url })), opciones: A.map(a => ['', 'háblame de ' + a.titulo]) };
+    const x = await Cerebro.pedir('comparar', ...A.map((a, i) => [a.titulo, a.parrafos.slice(0, 3), N[i]]), D);
+    return { texto: x.texto + `\n\n*Texto de Wikipedia, licencia CC BY-SA 4.0.${D ? ' Los datos de la tabla son de Wikidata (CC0).' : ''}*`, fuentes: A.map(a => ({ titulo: 'Wikipedia · ' + a.titulo, url: a.url })), opciones: N.map(n => ['', 'háblame de ' + n]) };
   },
 };
 // lo que la persona tiene encendido, y sus propias habilidades
